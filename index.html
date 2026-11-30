@@ -282,6 +282,13 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 .brow.on{background:var(--pri-tint);box-shadow:inset 0 0 0 2px var(--pri)}.brow.on .bx{background:var(--pri);box-shadow:none;animation:wig .4s}
 .brow .tag{margin:0 0 0 4px}
 .bfoot{position:sticky;bottom:-22px;background:var(--card);padding:8px 0 4px}
+#billOut{min-height:200px;font:var(--fs-sm)/1.7 Huninn,system-ui,sans-serif;white-space:pre-wrap}
+.sblock{margin:0 0 10px;padding:12px;border-radius:var(--r-md);background:var(--cell)}
+.sblock .sbh{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.sblock .sbh input{flex:1;margin:0}
+.sblock .sbh .bad{min-height:40px;padding:0 12px;flex:none}
+.sblock textarea{min-height:84px;margin:0;font:var(--fs-sm)/1.55 Huninn,system-ui,sans-serif}
+#bCopy.go{margin-top:4px}
 .dsec{margin:4px 0 14px}.dlab{font-size:var(--fs-xs);color:var(--mute);margin:0 2px 8px}
 .dnone{margin:0;padding:14px;border-radius:var(--r-md);background:var(--cell);color:var(--mute);font-size:var(--fs-sm);text-align:center}
 .prow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px 12px;align-items:center;padding:12px;margin-bottom:8px;border-radius:var(--r-md);background:var(--cell)}
@@ -404,6 +411,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 </section>
 <section id="p-pay" hidden>
   <div class="card paysum"><svg class="ill-coins" viewBox="0 0 90 70" aria-hidden="true"><ellipse cx="45" cy="62" rx="36" ry="5" fill="#2f3b3b" opacity=".1"/><g fill="#F5C842" stroke="#d9a82a" stroke-width="3"><rect x="14" y="44" width="34" height="12" rx="6"/><rect x="14" y="32" width="34" height="12" rx="6"/><rect x="18" y="20" width="34" height="12" rx="6"/></g><circle cx="64" cy="40" r="16" fill="#F0932B"/><text x="64" y="41" text-anchor="middle" dominant-baseline="central" font-family="Fredoka" font-weight="700" font-size="18" fill="#fff">$</text></svg><div><span>本月應收</span><b class="n" id="pTot">$0</b></div><div><span>已收</span><b class="n" id="pGot">$0</b></div><div><span>還沒收</span><b class="n" id="pDue">$0</b></div></div>
+  <div class="bar"><span class="note" style="margin:0">產生可貼到 LINE 的收款單</span><button class="pri" id="newBill">產生收款單</button></div>
   <div class="list" id="pays"></div>
 </section>
 <section id="p-sta" hidden>
@@ -449,6 +457,7 @@ const guessLen=(sid,t)=>{const s=stuOf(sid),d=new Date(t).getDay(),x=schedOf(s).
 let userPicked=false,calAll=false;
 const SUBJ=['數學','英文','理化'];
 const GRADES=[['國中',['國一','國二','國三']],['高中',['高一','高二']]];
+const GRADE_LONG={國一:'國中一年級',國二:'國中二年級',國三:'國中三年級',高一:'高中一年級',高二:'高中二年級'};
 const ini=n=>{const t=String(n||'').trim();if(!t)return '?';if(/^[A-Za-z]/.test(t)){const w=t.split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:w[0][0]).toUpperCase()}return [...t].slice(-1)[0]};
 const face=(c,name)=>`<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="3" y="3" width="54" height="54" rx="20" fill="${esc(fix(c))}"/><rect x="3" y="3" width="54" height="54" rx="20" fill="url(#gl)"/><text x="30" y="31" text-anchor="middle" dominant-baseline="central" font-family="Fredoka,Huninn,sans-serif" font-weight="600" font-size="${ini(name).length>1?22:28}" fill="#fff">${esc(ini(name))}</text></svg>`;
 const ILL={
@@ -680,7 +689,7 @@ function renderPay(){
   const rows=payRows(),tot=rows.reduce((a,x)=>a+x.amt,0),got=rows.reduce((a,x)=>a+x.got,0);
   $('#pTot').textContent='$'+money(tot);$('#pGot').textContent='$'+money(got);$('#pDue').textContent='$'+money(tot-got);
   $('#pays').innerHTML=rows.length?rows.map((x,i)=>`<div class="card payr pop" style="--i:${i}">${face(x.s.color,x.s.name)}<div><div class="nm">${esc(x.s.name)}</div><div class="d">${x.rs.length} 堂 · ${(x.mins/60).toFixed(1)} 小時${x.nPaid&&!x.paid?` · 已收 ${x.nPaid} 堂`:''}</div><b class="n amt2">$${money(x.amt-x.got||x.amt)}</b>${x.nPaid&&!x.paid?'<span class="tag">還沒收</span>':''}</div>
-    <div class="pact"><span class="pstat${x.paid?' on':''}">${x.paid?'✓ 全部已收':x.nPaid?`還有 ${x.rs.length-x.nPaid} 堂沒收`:'還沒收'}</span><button class="pri" data-bill="${esc(x.s.id)}">收費單</button></div></div>`).join('')
+    <div class="pact"><span class="pstat${x.paid?' on':''}">${x.paid?'✓ 全部已收':x.nPaid?`還有 ${x.rs.length-x.nPaid} 堂沒收`:'還沒收'}</span><button class="pri" data-bill="${esc(x.s.id)}">產生收款單</button></div></div>`).join('')
     :`<div class="empty">${ILL.pay}這個月還沒有要收的費用</div>`;
 }
 function togglePaidMonth(sid){
@@ -688,48 +697,163 @@ function togglePaidMonth(sid){
   if(x.paid){const olds=x.rs.filter(r=>r.paid).map(r=>[r.id,items.get(r.id)]),pd=items.get(k);if(pd)del(k);olds.forEach(([id,v])=>put(id,{...v,paid:false}));toast(nm+' '+mo+' 月改回還沒收',()=>{if(pd)put(k,pd);olds.forEach(([id,v])=>put(id,v))})}
   else{put(k,{kind:'pay',sid,ym:ymOf(),paid:true,at:Date.now()});toast(nm+' '+mo+' 月學費已收',()=>del(k));return true}
 }
+const callOf=s=>(s.parentCall||((s.name||'')+' 媽媽')).trim();
+const gradeTextOf=s=>(s.gradeText||GRADE_LONG[s.grade]||s.grade||'').trim();
+const greetNow=()=>{const h=new Date().getHours();return h<11?'早安':h<18?'午安':'晚安'};
+const cnNum=n=>{n=+n;if(n===2)return '兩';const d='零一二三四五六七八九';if(n<10)return d[n];if(n===10)return '十';if(n<20)return '十'+(n%10?d[n%10]:'');if(n<100)return (n>=20?d[Math.floor(n/10)]:'')+'十'+(n%10?d[n%10]:'');return String(n)};
+const fmtH=h=>{const m=Math.round((+h)*60);if(m%60===0)return (m/60)+'H';return String(Math.round(m/60*100)/100).replace(/\.0$/,'')+'H'};
+const feeStr=n=>String(Math.round(n||0));
+const kinOf=call=>{if(/爸爸/.test(call)&&!/媽媽/.test(call))return '爸爸';if(/家長/.test(call)&&!/媽媽/.test(call)&&!/爸爸/.test(call))return '家長';return '媽媽'};
+function dayGroups(rs){
+  const m=new Map();
+  [...rs].sort((a,b)=>a.start-b.start).forEach(r=>{
+    const d=new Date(r.start),k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    const g=m.get(k)||{d,mins:0};g.mins+=billMin(r);m.set(k,g);
+  });
+  return [...m.values()];
+}
+function initSubjects(s,rs){
+  if(Array.isArray(s.billSubjects)&&s.billSubjects.length)return s.billSubjects.map(x=>({name:x.name||'',text:x.text||''}));
+  const names=String(s.subject||'').split('、').map(x=>x.trim()).filter(Boolean);
+  const list=(names.length?names:['']).map(name=>({name,text:''}));
+  const notes=[...new Set(rs.map(r=>(r.note||'').trim()).filter(Boolean))];
+  if(!notes.length)return list.length?list:[{name:'',text:''}];
+  if(list.length===1){list[0].text=notes.join('\n');return list}
+  notes.forEach(n=>{
+    const hit=list.find(x=>x.name&&(n.startsWith(x.name)||n.includes('［'+x.name)||n.includes('['+x.name)));
+    if(hit&&!hit.text)hit.text=n.replace(new RegExp('^('+hit.name+'|[［\\[]'+hit.name+'[］\\]])[：:\\s]*'),'').trim();
+  });
+  return list;
+}
+function makeBillText(o){
+  const blocks=(o.subjects||[]).filter(s=>(s.name||'').trim()||(s.text||'').trim()).map(s=>`［${(s.name||'').trim()}］\n${s.text||''}`).join('\n');
+  const days=o.days||[];
+  const list=days.map(x=>`${x.d.getMonth()+1}/${x.d.getDate()}(${fmtH(x.mins/60)})`).join('、');
+  const n=days.length,cn=cnNum(n),totH=fmtH(days.reduce((a,x)=>a+x.mins,0)/60);
+  return `${o.call}${o.greet}，\n${o.period}課程${o.stuName}上${o.grade}的\n${blocks}${blocks?'\n':''}\n本次上課日是${list}共${cn}天（${totH})${cn}天學費是$ ${o.fee}，再麻煩${kinOf(o.call)}確認一下，謝謝(感謝)(感謝)`;
+}
+function saveStuBill(sid,patch){
+  const v=items.get(sid);if(!v||v.kind!=='st')return;
+  put(sid,{...v,...patch});
+}
+function openBill(sid){
+  const st=students();
+  if(!st.length){toast('請先新增學生');goTab('stu');return}
+  if(!sid){
+    if(st.length===1){billSheet(st[0].id);return}
+    open(`<h2>產生收款單</h2>
+      <p class="note" style="text-align:left;margin:0 0 10px">先選要出收據的學生。</p>
+      <div class="stk wrapk" id="bPick">${st.map(s=>`<button type="button" data-pick="${esc(s.id)}">${face(s.color,s.name)}<span>${esc(s.name)}</span><small>${esc(s.grade||'')}</small></button>`).join('')}</div>
+      <div class="acts"><div><button data-close>取消</button></div></div>`);
+    $('#bPick').onclick=e=>{const b=e.target.closest('[data-pick]');if(b)billSheet(b.dataset.pick)};
+    return;
+  }
+  billSheet(sid);
+}
 function billText(s,rs){
-  rs=[...rs].sort((a,b)=>a.start-b.start);
-  const info=[s.grade,s.subject].filter(Boolean).join(' '),f=new Date(rs[0].start),l=new Date(rs[rs.length-1].start);
-  const span=f.getFullYear()===l.getFullYear()&&f.getMonth()===l.getMonth()?`${f.getMonth()+1} 月`:`${f.getMonth()+1}/${f.getDate()}–${l.getMonth()+1}/${l.getDate()}`;
-  let last=-1,lines=[];
-  const multi=span.includes('–');
-  rs.forEach(r=>{const d=new Date(r.start);if(multi&&d.getMonth()!==last){if(last>=0)lines.push('');lines.push(`【${d.getMonth()+1} 月】`);last=d.getMonth()}
-    lines.push(`${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）${hm(r.start)}–${hm(r.end)}　${dur(r.end-r.start)}　$${money(earn(r))}`)});
-  const tot=rs.reduce((a,r)=>a+earn(r),0),mins=rs.reduce((a,r)=>a+billMin(r),0);
-  return `${s.name}${info?'（'+info+'）':''} 家長您好：\n以下是 ${span} 的家教費用明細\n\n${lines.join('\n')}\n\n共 ${rs.length} 堂，${(mins/60).toFixed(1)} 小時\n合計：NT$ ${money(tot)}\n\n再麻煩您了，謝謝！`;
+  return makeBillText({call:callOf(s),greet:greetNow(),period:'這四周',stuName:s.name,grade:gradeTextOf(s),subjects:initSubjects(s,rs),days:dayGroups(rs),fee:feeStr(rs.reduce((a,r)=>a+earn(r),0))});
 }
 function billSheet(sid){
   const s=stuOf(sid),all=records().filter(r=>r.sid===sid&&r.end).sort((a,b)=>b.start-a.start);
   const ym=d=>{const x=new Date(d);return x.getFullYear()*12+x.getMonth()},cur=view.getFullYear()*12+view.getMonth();
-  let pick=new Set(all.filter(r=>ym(r.start)===cur&&!isPaid(r)).map(r=>r.id));
-  if(!pick.size)pick=new Set(all.filter(r=>ym(r.start)===cur).map(r=>r.id));
-  const presets=[['cur','這個月'],['prev','上個月'],['due','全部還沒收的'],['none','清除']];
-  open(`<h2>${face(s.color,s.name)}${esc(s.name)} 的收費單</h2>
-    <p class="note" style="text-align:left;margin:0 0 10px">勾選要放進這張收費單的課，可以跨月份。</p>
-    <div class="durs" id="bPre">${presets.map(([k,l])=>`<button type="button" data-pre="${k}">${l}</button>`).join('')}</div>
+  let pick=new Set(all.filter(r=>!isPaid(r)).map(r=>r.id));
+  const presets=[['due','還沒收的'],['cur','這個月'],['prev','上個月'],['all','全部'],['none','清除']];
+  let greet=greetNow(),feeManual=null;
+  let subjects=initSubjects(s,all.filter(r=>pick.has(r.id)));
+  const unpaid=all.filter(r=>!isPaid(r));
+  const spanOf=rs=>rs.length?[toLocal(Math.min(...rs.map(r=>r.start))).slice(0,10),toLocal(Math.max(...rs.map(r=>r.start))).slice(0,10)]:['',''];
+  const [defFrom,defTo]=spanOf(unpaid.length?unpaid:all);
+  open(`<div id="billForm">
+    <h2>${face(s.color,s.name)}${esc(s.name)} 的收款單</h2>
+    <p class="note" style="text-align:left;margin:0 0 10px">勾選要放進收款單的課（預設是還沒收款的），再填進度和稱呼。可以跨月份。</p>
+    <div class="durs" id="bPre">${presets.map(([k,l])=>`<button type="button" data-pre="${k}" aria-pressed="${k==='due'}">${l}</button>`).join('')}</div>
+    <div class="f2"><label>從這天<input id="bFrom" type="date" value="${esc(defFrom)}"></label><label>到這天<input id="bTo" type="date" value="${esc(defTo)}"></label></div>
     <div class="blist" id="bList"></div>
-    <div class="bfoot"><p class="sum" id="bSum"></p>
-    <div class="col"><button class="pri" id="bMake">產生收費單</button><button id="bPaid">標記已收</button><button data-close>關閉</button></div></div>`);
-  const draw=()=>{let h='',last=-1;
+    <p class="sum" id="bSum"></p>
+    <label>稱呼<input id="bCall" value="${esc(callOf(s))}" placeholder="例如：Mimi 媽媽" autocomplete="off"></label>
+    <label>問候</label><div class="durs" id="bGreet">${['早安','午安','晚安'].map(g=>`<button type="button" data-g="${g}" aria-pressed="${g===greet}">${g}</button>`).join('')}</div>
+    <label>期間描述<input id="bPeriod" value="${esc(s.billPeriod||'這四周')}" placeholder="這四周"></label>
+    <div class="f2"><label>學生名<input id="bStuName" value="${esc(s.name)}" autocomplete="off"></label>
+    <label>年級<input id="bGrade" value="${esc(gradeTextOf(s))}" placeholder="例如：高中一年級" autocomplete="off"></label></div>
+    <label>各科進度</label>
+    <div id="bSubs"></div>
+    <div class="bar"><button type="button" id="bAddSub">＋ 科目</button></div>
+    <label>學費（可改）<input id="bFee" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>收款單預覽<textarea id="billOut" readonly></textarea></label>
+    <p class="note" style="text-align:left;margin:0 0 8px">按「複製」後貼到 LINE 傳給家長。複製不了的話，可以長按文字全選複製。</p>
+    <div class="col">
+      <button class="go" id="bCopy">複製</button>
+      <button id="bPaid">標記為已收款</button>
+      <button data-close>關閉</button>
+    </div>
+    <div id="bAsk" hidden>
+      <p>要把這幾堂課標記為已收款嗎？之後還可以改回來。</p>
+      <div class="col"><button class="pri" id="bYes">確定標記</button><button id="bNo">先不要</button></div>
+    </div>
+  </div>`);
+  const form=$('#billForm');
+  const selRecs=()=>all.filter(r=>pick.has(r.id)).sort((a,b)=>a.start-b.start);
+  const readSubs=()=>{
+    const rows=[...document.querySelectorAll('#bSubs .sblock')];
+    return rows.length?rows.map(el=>({name:(el.querySelector('.sbname')||{}).value||'',text:(el.querySelector('.sbtext')||{}).value||''})):subjects;
+  };
+  const computedFee=()=>selRecs().reduce((a,r)=>a+earn(r),0);
+  const build=()=>{
+    subjects=readSubs();
+    const fee=feeManual==null?Math.round(computedFee()):feeManual;
+    return makeBillText({call:val('bCall')||callOf(s),greet,period:val('bPeriod')||'這四周',stuName:val('bStuName')||s.name,grade:val('bGrade')||gradeTextOf(s),subjects,days:dayGroups(selRecs()),fee:feeStr(fee)});
+  };
+  const persist=()=>saveStuBill(sid,{parentCall:val('bCall'),gradeText:val('bGrade'),billSubjects:readSubs(),billPeriod:val('bPeriod')||'這四周'});
+  const drawSubs=()=>{
+    $('#bSubs').innerHTML=subjects.map((x,i)=>`<div class="sblock">
+      <div class="sbh"><input class="sbname" value="${esc(x.name)}" placeholder="科目，例如：數學" aria-label="科目">
+      <button type="button" class="bad" data-delsub="${i}">刪除</button></div>
+      <textarea class="sbtext" placeholder="這段期間的進度內容">${esc(x.text)}</textarea>
+    </div>`).join('')||'<p class="dnone">按「＋ 科目」加上數學、英文等進度。</p>';
+  };
+  const drawList=()=>{let h='',last=-1;
     all.forEach(r=>{const d=new Date(r.start),m=ym(r.start);if(m!==last){h+=`<div class="bmon">${d.getFullYear()} 年 ${d.getMonth()+1} 月</div>`;last=m}
       const on=pick.has(r.id),pd=isPaid(r);
       h+=`<button type="button" class="brow${on?' on':''}" data-r="${esc(r.id)}" aria-pressed="${on}"><span class="bx">${on?'✓':''}</span><span><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b>${pd?' <span class="tag">已收</span>':''}<span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span></span><span class="n">$${money(earn(r))}</span></button>`});
     $('#bList').innerHTML=h||'<div class="empty">還沒有上課紀錄</div>';
-    const sel=all.filter(r=>pick.has(r.id));
-    $('#bSum').innerHTML=sel.length?`已選 <b>${sel.length}</b> 堂，共 <b>NT$ ${money(sel.reduce((a,r)=>a+earn(r),0))}</b>`:'還沒有勾選任何一堂';
-    $('#bMake').disabled=$('#bPaid').disabled=!sel.length;$('#bPaid').textContent=sel.length&&sel.every(isPaid)?'改回還沒收':'把勾選的課標記已收'};
-  draw();
-  $('#bList').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const id=b.dataset.r;pick.has(id)?pick.delete(id):pick.add(id);draw()};
+  };
+  const drawOut=()=>{
+    const recs=selRecs(),days=dayGroups(recs),auto=Math.round(computedFee());
+    if(feeManual==null)$('#bFee').value=auto||'';
+    const fee=feeManual==null?auto:feeManual;
+    $('#bSum').innerHTML=recs.length?`已選 <b>${days.length}</b> 天（${recs.length} 堂），共 <b>${fmtH(days.reduce((a,x)=>a+x.mins,0)/60)}</b> · $ ${feeStr(fee)}`:'還沒有勾選任何一堂';
+    $('#billOut').value=recs.length?build():'請先勾選要出收據的上課日。';
+    const ok=!!recs.length;$('#bCopy').disabled=$('#bPaid').disabled=!ok;
+    $('#bPaid').textContent=ok&&recs.every(isPaid)?'改回還沒收':'標記為已收款';
+  };
+  const setPre=(k)=>{form.querySelectorAll('#bPre [data-pre]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pre===k))};
+  drawList();drawSubs();drawOut();
+  $('#bList').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const id=b.dataset.r;pick.has(id)?pick.delete(id):pick.add(id);feeManual=null;setPre('');drawList();drawOut()};
   $('#bPre').onclick=e=>{const b=e.target.closest('[data-pre]');if(!b)return;const k=b.dataset.pre;
-    pick=new Set(all.filter(r=>k==='cur'?ym(r.start)===cur:k==='prev'?ym(r.start)===cur-1:k==='due'?!isPaid(r):false).map(r=>r.id));draw()};
-  $('#bMake').onclick=()=>{const sel=all.filter(r=>pick.has(r.id));if(sel.length)copySheet(esc(s.name)+' 的收費單',billText(s,sel),'按「複製」後貼到 LINE 傳給家長。複製不了的話，可以長按文字全選複製。')};
-  $('#bPaid').onclick=()=>{const sel=all.filter(r=>pick.has(r.id));if(!sel.length)return;const unmark=sel.every(isPaid),olds=new Map();
+    pick=new Set(all.filter(r=>k==='cur'?ym(r.start)===cur:k==='prev'?ym(r.start)===cur-1:k==='due'?!isPaid(r):k==='all'?true:false).map(r=>r.id));
+    const [a,b2]=spanOf(selRecs());if(a){$('#bFrom').value=a;$('#bTo').value=b2}
+    feeManual=null;setPre(k);drawList();drawOut()};
+  const applyRange=()=>{const a=val('bFrom'),b=val('bTo');pick=new Set(all.filter(r=>{const k=toLocal(r.start).slice(0,10);return(!a||k>=a)&&(!b||k<=b)}).map(r=>r.id));feeManual=null;setPre('');drawList();drawOut()};
+  $('#bFrom').onchange=applyRange;$('#bTo').onchange=applyRange;
+  $('#bGreet').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;greet=b.dataset.g;$('#bGreet').querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===greet));drawOut()};
+  form.oninput=e=>{
+    if(e.target.id==='bFee'){feeManual=e.target.value===''?null:+e.target.value;drawOut();return}
+    if(e.target.id==='bFrom'||e.target.id==='bTo')return;
+    drawOut();
+  };
+  $('#bAddSub').onclick=()=>{subjects=readSubs();subjects.push({name:'',text:''});drawSubs();drawOut()};
+  $('#bSubs').onclick=e=>{const b=e.target.closest('[data-delsub]');if(!b)return;subjects=readSubs();subjects.splice(+b.dataset.delsub,1);if(!subjects.length)subjects=[{name:'',text:''}];drawSubs();drawOut()};
+  const copyTxt=async()=>{const txt=($('#billOut').value||'').trimEnd();const ta=$('#billOut');ta.focus();ta.select();let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(_){}}persist();toast(ok?'已複製！可貼到 LINE 了':'請長按文字手動複製')};
+  $('#bCopy').onclick=copyTxt;
+  const markSel=()=>{const sel=selRecs();if(!sel.length)return;const unmark=sel.every(isPaid),olds=new Map();
     const save=(id,v)=>{if(!olds.has(id))olds.set(id,items.get(id));v?put(id,v):del(id)};
     if(unmark){sel.forEach(r=>{const mk=payId(r.sid,ymOf(new Date(r.start)));if(items.get(mk)){records().filter(x=>x.sid===r.sid&&x.end&&ymOf(new Date(x.start))===ymOf(new Date(r.start))&&!pick.has(x.id)).forEach(x=>save(x.id,{...items.get(x.id),paid:true}));save(mk,null)}
       const v=items.get(r.id);if(v)save(r.id,{...v,paid:false})})}
     else sel.forEach(r=>{const v=items.get(r.id);if(v&&!v.paid)save(r.id,{...v,paid:true})});
-    if(!unmark)coins($('#bPaid'),12);close();toast(`${s.name} 的 ${sel.length} 堂${unmark?'改回還沒收':'已標記收到'}`,()=>olds.forEach((v,id)=>v?put(id,v):del(id)))};
+    if(!unmark)coins($('#bPaid'),12);persist();close();toast(`${s.name} 的 ${sel.length} 堂${unmark?'改回還沒收':'已標記收到'}`,()=>olds.forEach((v,id)=>v?put(id,v):del(id)))};
+  $('#bPaid').onclick=()=>{const sel=selRecs();if(!sel.length)return;if(sel.every(isPaid)){markSel();return}$('#bAsk').hidden=false;$('#bAsk p').textContent=`要把 ${s.name} 這 ${sel.length} 堂課標記為已收款嗎？之後還可以改回來。`};
+  $('#bYes').onclick=()=>markSel();
+  $('#bNo').onclick=()=>{$('#bAsk').hidden=true};
 }
 function copySheet(title,txt,note){
   open(`<h2>${title}</h2><p class="note" style="text-align:left;margin:0 0 10px">${note}</p><textarea id="cpT" readonly></textarea><div class="acts"><div><button data-close>關閉</button><button class="pri" id="cpB">複製</button></div></div>`);
@@ -784,6 +908,8 @@ function stuForm(id){
     <label>年級</label><div class="gp" id="gp">${GRADES.map(([l,list])=>`<div class="gr"><span>${l}</span><div>${list.map(g=>`<button type="button" data-g="${g}" aria-pressed="${g===grade}">${g}</button>`).join('')}</div></div>`).join('')}</div>
     <label>科目（可以選多個）</label><div class="gp"><div class="gr nolab"><div id="sp">${SUBJ.map(x=>`<button type="button" data-sj="${x}" aria-pressed="${subs.includes(x)}">${x}</button>`).join('')}</div></div></div>
     <label>時薪（NT$）<input id="sRate" type="number" inputmode="numeric" min="0" step="50" value="${esc(s.rate)}" placeholder="800"></label>
+    <label>家長稱呼（收款單）<input id="sCall" value="${esc(s.parentCall||'')}" placeholder="${esc((s.name||'')+' 媽媽')}" autocomplete="off"></label>
+    <label>年級全稱（收款單）<input id="sGradeText" value="${esc(s.gradeText||'')}" placeholder="${esc(GRADE_LONG[s.grade]||'例如：高中一年級')}" autocomplete="off"></label>
     <label>頭貼顏色</label><div class="sw" id="sw">${COLORS.map(c=>`<button type="button" style="--c:${c}" data-c="${c}" aria-label="顏色" aria-pressed="${c===color}"></button>`).join('')}</div>
     <p class="err" id="sErr"></p>
     <div class="acts">${id?'<button class="bad" id="sDel">刪除學生</button>':''}<div><button data-close>取消</button><button class="pri" id="sSave">儲存</button></div></div>`);
@@ -795,7 +921,7 @@ function stuForm(id){
     if(!val('sName')){$('#sErr').textContent='請填寫姓名';$('#sName').focus();return}
     if(val('sRate')===''||+val('sRate')<0){$('#sErr').textContent='請填寫時薪';$('#sRate').focus();return}
     const k=id||newId('st_'),old=items.get(k)||{};
-    put(k,{kind:'st',name:val('sName'),grade,subject:SUBJ.filter(x=>subs.includes(x)).join('、'),rate:+val('sRate'),color,sched:sched.filter(x=>x.t),created:old.created||Date.now()});
+    put(k,{...old,kind:'st',name:val('sName'),grade,subject:SUBJ.filter(x=>subs.includes(x)).join('、'),rate:+val('sRate'),color,sched:sched.filter(x=>x.t),created:old.created||Date.now(),parentCall:val('sCall'),gradeText:val('sGradeText')});
     sel=k;close();toast(id?'已更新 '+val('sName'):'歡迎 '+val('sName')+' 加入！')};
   if(id)$('#sDel').onclick=()=>{const old=items.get(id),rs=records().filter(r=>r.sid===id);
     $('#sheet').innerHTML=`<h2>${face(old.color,old.name)}刪除「${esc(old.name)}」？</h2><p>${rs.length?`${esc(old.name)} 還有 <b>${rs.length}</b> 筆上課紀錄。`:'這位學生沒有上課紀錄。'}</p>
@@ -877,6 +1003,7 @@ function animCal(){const c=$('#cal');c.classList.remove('anim');void c.offsetWid
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),sp=document.createElement('span');sp.className='rip';sp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(sp);setTimeout(()=>sp.remove(),650)});
 $('#clrDemo').onclick=clearDemo;
 $('#pays').addEventListener('click',e=>{const b=e.target.closest('[data-bill]');if(b)billSheet(b.dataset.bill)});
+$('#newBill').onclick=()=>openBill();
 matchMedia('(max-width:600px)').addEventListener('change',()=>renderCal());
 const wipeAllSheet=()=>{const ids=[...items.keys()].filter(k=>k!=='settings');if(!ids.length){toast('目前沒有資料');return}
   open(`<h2>清空所有資料？</h2><p>會刪除 ${students().length} 位學生和 ${records().length} 筆上課紀錄。刪掉後可以馬上按「復原」救回來。</p><div class="col"><button class="danger" id="wYes">確定全部清空</button><button data-close>取消</button></div>`);
