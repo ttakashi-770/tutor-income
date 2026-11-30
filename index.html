@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>家教收入簿</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
-<meta name="app-version" content="6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<meta name="app-version" content="5">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="家教收入簿">
@@ -211,36 +211,21 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 .payr>svg{width:52px;height:52px}
 .amt2{font-size:var(--fs-lg);color:var(--pri)}
 .amt2.ok{color:var(--on-sage)}
-.paybadge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);line-height:1.5;vertical-align:middle;pointer-events:none;font-weight:400}
+.paybadge{display:inline-block;margin-left:2px;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);line-height:1.5;vertical-align:middle;pointer-events:none;font-weight:400}
 .paybadge.ok{background:var(--sage-tint);color:var(--on-sage)}
 .paybadge.off{background:var(--pri-tint);color:var(--pri-text)}
 .pact{display:flex;flex-wrap:wrap;gap:8px}
 .payr .pact{grid-column:1/-1}
-.payr .pact .pri{flex:1;min-width:132px}
+.payr .pact>:first-child{flex:1;min-width:132px}
 .pst{background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--line)}
 .pst.on{background:var(--sage-d);color:#fff;box-shadow:none}
-#sheet.pay-sheet{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;max-height:92vh}
-.paysheet{display:flex;flex-direction:column;min-height:0;flex:1}
-.payhead{flex:none;margin-bottom:4px}
-.payhead .d{margin:0 0 8px;font-size:var(--fs-xs);color:var(--mute)}
-.pay-lessons{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
-.payrow{display:grid;gap:8px;width:100%;padding:14px 0;border-bottom:1px solid var(--line)}
-.payrow:last-child{border-bottom:0}
-.payrow-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.payrow-top>div{min-width:0;flex:1}
-.payrow-top .m{display:block;font-size:var(--fs-xs);color:var(--mute)}
-.payrow-top .n{flex:none}
-.payrow-st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-.payrow-st .pri{margin-left:auto}
-.textlink,.datelink{display:inline-flex;align-items:center;position:relative;margin:0;padding:0;min-height:44px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--mute);font:inherit;font-size:var(--fs-xs);cursor:pointer;overflow:visible}
-button.textlink{color:var(--danger);background:none}
-.datelink input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-width:0;min-height:0;padding:0;border:0;background:transparent;color:transparent;line-height:normal;-webkit-appearance:none;appearance:none;cursor:pointer;font-size:16px}
-.payfoot{flex:none;margin:0 -22px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);display:grid;gap:8px}
-.dlg{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:20px;background:rgb(30 38 38/.45)}
-.dlg[hidden]{display:none!important}
-.dlgbox{width:min(400px,100%);padding:22px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh)}
-.dlgbox p{margin:0 0 16px;font-size:var(--fs-md)}
-.dlgbox .col button{width:100%}
+.payl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.payl:last-child{border-bottom:0}
+.payl .m{display:block;font-size:var(--fs-xs);color:var(--mute)}
+.payl .pact{justify-content:flex-end}
+.payl .payd{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:0;font-size:var(--fs-xs);color:var(--mute)}
+.payl .payd input{width:auto;flex:1;max-width:13em;min-height:40px;margin:0;padding:0 10px;font-size:var(--fs-sm)}
+.armed{background:var(--danger)!important;color:#fff!important}
 #p-pay .calh{margin-bottom:12px}#p-pay .calh h2{margin:0;font-size:var(--fs-lg)}
 
 /* stats */
@@ -280,6 +265,7 @@ button.textlink{color:var(--danger);background:none}
 
 /* ================= FEEDBACK ================= */
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10;display:none;align-items:center;gap:10px;width:max-content;max-width:min(92vw,460px);padding:6px 6px 6px 18px;border-radius:999px;border:2px solid var(--pri);background:var(--card);color:var(--ink);font-size:var(--fs-sm);box-shadow:0 8px 28px rgb(30 38 38/.2)}
+.modal.on~.toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}
 .toast.on{display:flex;animation:toast .55s cubic-bezier(.3,1.6,.5,1)}
 .toast button{flex:none;white-space:nowrap;min-height:38px;font-size:var(--fs-sm);background:var(--pri);color:#fff}
 .coin{position:fixed;width:26px;height:26px;pointer-events:none;z-index:11;animation:fly 1.2s cubic-bezier(.2,.8,.4,1) forwards}
@@ -327,7 +313,7 @@ button.textlink{color:var(--danger);background:none}
 .prow .pbtn em{font-style:normal;font-size:var(--fs-xs);padding:2px 10px;border-radius:999px;background:var(--soft);margin-right:auto}
 .prow .pbtn button{min-height:40px;padding:0 16px;font-size:var(--fs-sm)}
 .prow.done,.prow.skip{opacity:.65}.prow.live em{background:var(--pri);color:#fff}.prow.skip b{text-decoration:line-through}
-.sheet .rec{box-shadow:inset 0 0 0 1.5px var(--line)}.sheet .rec::before,.sheet .rec::after{background:var(--card)}
+.sheet .rec,.card .rec{box-shadow:inset 0 0 0 1.5px var(--line)}.sheet .rec::before,.sheet .rec::after,.card .rec::before,.card .rec::after{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
 #pRep button,#pLen button{flex:none}
 /* ---- lesson cards (today / day view) ---- */
 .lcs{display:grid;gap:10px}
@@ -361,6 +347,25 @@ button.textlink{color:var(--danger);background:none}
 .stk.wrapk{flex-wrap:wrap;overflow:visible;justify-content:flex-start}
 .pstat{font-size:var(--fs-xs);color:var(--mute);text-align:center}.pstat.on{color:var(--on-sage)}
 #todayCard{margin-top:16px}
+/* ================= TYPE HIERARCHY — one level, one size =================
+   L1 頁面標題      --fs-xl 28  #hello .ptitle
+   L2 區塊標題      --fs-lg 22  card / sheet / day / month titles
+   L2 重點數字      --fs-lg 22  summary figures, live timer
+   L3 項目名稱/金額  --fs-md 17  names, dates and amounts inside list items
+   內文            --fs-sm 15  descriptions, summaries, empty states, warnings
+   輔助小字         --fs-xs 13  times, durations, labels, badges, notes, chart labels, nav
+   按鈕            --fs-md 17  section / sheet / page actions
+   小按鈕           --fs-sm 15  actions inside a list item, chips, toggles, month pill
+   (收入大數字 --fs-num is the single display exception) */
+.sub,.lab,.day,.hb,.sheet p.note{font-size:var(--fs-xs)}
+.lc.live .t{font-size:var(--fs-lg)}
+.stk [data-pick] span{font-size:var(--fs-md)}
+.brow{font-size:var(--fs-md)}.brow .m{font-size:var(--fs-xs)}
+.lca,.rec .a,.stu .r b,.amt2,.brow>.n,.payl .n{font-size:var(--fs-md)}
+.go,.stop:not(.lc .stop),.col>button:not(.mini),.acts button:not(.mini),.big-add,.tacts button{font-size:var(--fs-md)}
+.lcb button,.lc .stop,.pact button,.stu .r button,.payl button,.wrow button,.chead .mini{font-size:var(--fs-sm)}
+.payl .payd input{font-size:var(--fs-md)}
+.tacts button,.col>button,.acts button,.pact button,.lcb button{white-space:nowrap;padding-inline:14px}
 /* ================= RESPONSIVE ================= */
 @media(min-width:600px){.modal{align-items:center}}
 @media(max-width:760px){.duo,.g2{grid-template-columns:minmax(0,1fr)}}
@@ -443,7 +448,7 @@ button.textlink{color:var(--danger);background:none}
 <section id="p-pay" hidden>
   <div class="calh"><button class="mbtn" data-mon="-1" aria-label="上個月">‹</button><h2 class="monLab"></h2><button class="mbtn" data-mon="1" aria-label="下個月">›</button></div>
   <div class="card paysum"><svg class="ill-coins" viewBox="0 0 90 70" aria-hidden="true"><ellipse cx="45" cy="62" rx="36" ry="5" fill="#2f3b3b" opacity=".1"/><g fill="#F5C842" stroke="#d9a82a" stroke-width="3"><rect x="14" y="44" width="34" height="12" rx="6"/><rect x="14" y="32" width="34" height="12" rx="6"/><rect x="18" y="20" width="34" height="12" rx="6"/></g><circle cx="64" cy="40" r="16" fill="#F0932B"/><text x="64" y="41" text-anchor="middle" dominant-baseline="central" font-family="Fredoka" font-weight="700" font-size="18" fill="#fff">$</text></svg><div><span>本月應收</span><b class="n" id="pTot">$0</b></div><div><span>已收</span><b class="n" id="pGot">$0</b></div><div><span>未收</span><b class="n" id="pDue">$0</b></div></div>
-  <div class="bar"><span class="note" style="margin:0">點學生看每堂是已收還是未收。未收的可以按「收到了」，或產生收款單。</span><button class="mini" id="newBill">產生收款單</button></div>
+  <p class="note" style="margin:0 2px 12px;text-align:left">點學生卡片可以看每一堂的收款狀態。</p>
   <div class="list" id="pays"></div>
 </section>
 <section id="p-sta" hidden>
@@ -459,7 +464,6 @@ button.textlink{color:var(--danger);background:none}
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
-<div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><p id="dlgMsg"></p><div class="col"><button class="danger" id="dlgYes">確定</button><button type="button" id="dlgNo">取消</button></div></div></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
 <script>
@@ -679,9 +683,11 @@ function lessonCard(o,dt){
   if(o.state==='moved')return `<div class="lc skip moved"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>已改期</em></div><span class="m">${meta} · 改到 ${dlab(dateOf(o.movedTo.day))} ${esc(normT(o.movedTo.t))}</span></div>${unmove}</div></div>`;
   if(o.state==='skip')return `<div class="lc skip"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>請假</em></div><span class="m">${meta}</span></div><div class="lcb"><button class="mini" data-unskip="${K}">取消請假</button>${unmove}</div></div></div>`;
   const delBtn=`<button class="mini bad" data-delplan="${K}|${o.type}|${esc(o.id||'')}|${esc(o.moveId||'')}">刪除</button>`;
-  const acts=isToday?`<button class="pri" data-begin="${esc(s.id)}">開始上課</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}${delBtn}`
-    :past?`<button data-fill="${K}|${o.len}">補登這堂</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}${delBtn}`
-    :`<button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}${delBtn}`;
+  // one main action + 請假 + 更多（改期 / 取消改期 / 刪除）— same three slots on every card
+  const more=`<button class="mini" data-more="${esc(moveBtn+unmove+delBtn)}" aria-label="更多選項">更多</button>`;
+  const acts=isToday?`<button class="pri" data-begin="${esc(s.id)}">開始上課</button><button class="mini" data-skip="${K}">請假</button>${more}`
+    :past?`<button class="pri" data-fill="${K}|${o.len}">補登這堂</button><button class="mini" data-skip="${K}">請假</button>${more}`
+    :`<button class="mini" data-skip="${K}">請假</button>${more}`;
   return `<div class="lc todo"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>${past?'沒有紀錄':'排定'}</em></div><span class="m">${meta} · 約 $${money(o.len/60*(+s.rate||0))}</span></div></div><div class="lcb">${acts}</div></div>`;
 }
 function renderToday(){
@@ -799,73 +805,60 @@ function renderPay(){
     const due=x.amt-x.got,meta=x.rs.length+' 堂 · '+(x.mins/60).toFixed(1)+' 小時'+(x.nPaid&&!x.paid?` · 已收 ${x.nPaid}/${x.rs.length} 堂`:'');
     const when=x.paid?paidDateLabel(x.rs):'';
     const badge=x.paid?`<span class="paybadge ok">✓ 已收</span>`:`<span class="paybadge off">未收</span>`;
-    const acts=x.paid?'':`<div class="pact"><button type="button" class="pri" data-paytoggle="${esc(x.s.id)}">收到了</button><button class="mini" data-bill="${esc(x.s.id)}">產生收款單</button></div>`;
+    const acts=`<div class="pact">${x.paid?`<button type="button" class="bad" data-unpaystu="${esc(x.s.id)}">改回未收</button>`:`<button type="button" class="pri" data-paystu="${esc(x.s.id)}">${x.nPaid?`標記已收（剩 ${x.rs.length-x.nPaid} 堂）`:'標記已收'}</button>`}<button type="button" data-bill="${esc(x.s.id)}">產生收款單</button></div>`;
     return `<div class="card payr pop" style="--i:${i}" data-paydetail="${esc(x.s.id)}">${face(x.s.color,x.s.name)}<div><div class="nm">${esc(x.s.name)}</div><div class="d">${meta}${when?' · '+when:''}</div><b class="n amt2${x.paid?' ok':''}">$${money(x.paid?x.amt:due)}</b>${badge}</div>${acts}</div>`}).join('')
     :`<div class="empty">${ILL.pay}這個月還沒有要收的費用</div>`;
 }
-function markMonthPaid(sid){
-  const x=payRows().find(r=>r.s.id===sid);if(!x||x.paid)return;
-  applyChanges([{id:payId(sid),v:{kind:'pay',sid,ym:ymOf(),paid:true,at:Date.now()}}],x.s.name+' '+(view.getMonth()+1)+' 月已收到');
+// The only way payment state changes. on=true marks lessons paid; on=false turns them back to unpaid.
+// Old month-level records (pay_<sid>_<ym>) are split into lesson flags the first time they are touched.
+function setPaid(list,on,at,msg){
+  const changes=[],touched=new Set(list.map(r=>r.id));
+  const putv=(id,v)=>{const k=changes.findIndex(c=>c.id===id);k>=0?changes[k].v=v:changes.push({id,v})};
+  list.forEach(r=>{const cur=items.get(r.id);if(!cur)return;
+    const mk=payId(r.sid,ymOf(new Date(r.start))),month=items.get(mk);
+    if(on){putv(r.id,{...cur,paid:true,paidAt:at||cur.paidAt||(month&&month.at)||Date.now()});return}
+    if(month){records().filter(x=>x.sid===r.sid&&x.end&&ymOf(new Date(x.start))===month.ym&&!touched.has(x.id)).forEach(x=>{const v=items.get(x.id);if(v&&!v.paid)putv(x.id,{...v,paid:true,paidAt:month.at||Date.now()})});putv(mk,null)}
+    const n={...cur};delete n.paid;delete n.paidAt;putv(r.id,n)});
+  if(changes.length)applyChanges(changes,msg);
 }
-function unpayMonth(sid){
-  const x=payRows().find(r=>r.s.id===sid);if(!x)return;const k=payId(sid),changes=[];
-  if(items.get(k))changes.push({id:k,v:null});
-  x.rs.forEach(r=>{const v=items.get(r.id);if(v&&(v.paid||v.paidAt)){const n={...v};delete n.paid;delete n.paidAt;changes.push({id:r.id,v:n})}});
-  if(changes.length)applyChanges(changes,x.s.name+' '+(view.getMonth()+1)+' 月已改回未收');
-}
-function setLessonPaid(r,on,at){
-  const v=items.get(r.id);if(!v)return;const ym=ymOf(new Date(r.start)),k=payId(r.sid,ym),changes=[];
-  if(on){
-    const already=isPaid(r),when=at||paidAtOf(r)||Date.now();
-    changes.push({id:r.id,v:{...v,paid:true,paidAt:when}});
-    applyChanges(changes,already?'已更新收款日':stuOf(r.sid).name+' '+dlab(r.start)+' 已收到');
-    return;
-  }
-  const month=items.get(k);
-  if(month){
-    records().filter(x=>x.sid===r.sid&&x.end&&ymOf(new Date(x.start))===ym&&x.id!==r.id).forEach(x=>{
-      const cur=items.get(x.id);if(cur&&!cur.paid)changes.push({id:x.id,v:{...cur,paid:true,paidAt:cur.paidAt||month.at||Date.now()}});
-    });
-    changes.push({id:k,v:null});
-  }
-  const n={...items.get(r.id)};delete n.paid;delete n.paidAt;
-  changes.push({id:r.id,v:n});
-  applyChanges(changes,stuOf(r.sid).name+' '+dlab(r.start)+' 已改回未收');
+const payStu=sid=>{const x=payRows().find(r=>r.s.id===sid);if(!x)return;const left=x.rs.filter(r=>!isPaid(r));if(left.length)setPaid(left,true,0,`${x.s.name} ${view.getMonth()+1} 月 ${left.length} 堂已標記已收`)};
+const unpayStu=sid=>{const x=payRows().find(r=>r.s.id===sid);if(!x)return;setPaid(x.rs.filter(isPaid),false,0,`${x.s.name} ${view.getMonth()+1} 月已改回未收`)};
+// destructive buttons need a second tap: first tap arms, second tap runs
+function confirmTap(btn,fn){
+  if(btn.dataset.armed){clearTimeout(+btn.dataset.armed);fn();return}
+  const old=btn.textContent;btn.textContent='再按一次確認';btn.classList.add('armed');
+  btn.dataset.armed=setTimeout(()=>{btn.textContent=old;btn.classList.remove('armed');delete btn.dataset.armed},3000);
 }
 function payDetail(sid){
   const s=stuOf(sid),mo=view.getMonth()+1;
   const draw=()=>{
-    const x=payRows().find(r=>r.s.id===sid),rs=x?x.rs:[];
-    const due=x?x.amt-x.got:0;
-    const st=x?x.paid?'✓ 已收':x.nPaid?`已收 ${x.nPaid}/${x.rs.length} 堂`:'未收':'未收';
-    const badge=x&&x.paid?'<span class="paybadge ok">✓ 已收</span>':'<span class="paybadge off">未收</span>';
+    const x=payRows().find(r=>r.s.id===sid),rs=x?x.rs:[],due=x?x.amt-x.got:0;
+    const sum=x?`${rs.length} 堂 · 應收 <b>$${money(x.amt)}</b> · 已收 <b>$${money(x.got)}</b> · 未收 <b>$${money(due)}</b>`:'這個月還沒有上課紀錄';
     const rows=rs.map(r=>{
       const d=new Date(r.start),pd=isPaid(r),at=paidAtOf(r),ds=at?toLocal(at).slice(0,10):'';
-      const when=at?dlab(at):'';
-      const stline=pd?`<span class="paybadge ok">✓ 已收</span>${when?`<span class="m">收款日 ${esc(when)}</span>`:''}<label class="datelink">改日期<input type="date" data-paidat="${esc(r.id)}" value="${esc(ds)}" aria-label="改收款日"></label><button type="button" class="textlink" data-unpayrc="${esc(r.id)}">改回未收</button>`
-        :`<span class="paybadge off">未收</span><button type="button" class="pri mini" data-payrc="${esc(r.id)}">收到了</button>`;
-      return `<div class="payrow"><div class="payrow-top"><div><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span></div><span class="n amt2${pd?' ok':''}">$${money(earn(r))}</span></div><div class="payrow-st">${stline}</div></div>`;
+      const act=pd?`<button type="button" class="mini bad" data-unpayrc="${esc(r.id)}">改回未收</button>`:`<button type="button" class="mini pri" data-payrc="${esc(r.id)}">標記已收</button>`;
+      return `<div class="payl"><div><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b> <span class="n">$${money(earn(r))}</span> <span class="paybadge ${pd?'ok':'off'}">${pd?'✓ 已收':'未收'}</span><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span></div><div class="pact">${act}</div>${pd?`<label class="payd">收款日<input type="date" data-paidat="${esc(r.id)}" value="${esc(ds)}"></label>`:''}</div>`;
     }).join('')||'<p class="dnone">這個月還沒有上課紀錄</p>';
-    const bill=x&&due>0?`<button class="pri" id="pdBill">產生收款單</button>`:'';
-    $('#payDetail').innerHTML=`<div class="paysheet"><div class="payhead"><h2>${face(s.color,s.name)}${esc(s.name)}</h2><p class="d">${mo} 月 · ${rs.length} 堂 ${badge}</p><p class="sum">${x?`應收 <b>$${money(x.amt)}</b> · 已收 <b>$${money(x.got)}</b> · 未收 <b>$${money(due)}</b>`:'這個月還沒有上課紀錄'}</p></div>
-      <div class="pay-lessons" id="payLessons">${rows}</div>
-      <div class="payfoot">${bill}<button data-close>關閉</button></div></div>`;
-    const b=$('#pdBill');if(b)b.onclick=()=>billSheet(sid);
+    const all=x&&rs.length?(x.paid?`<button type="button" class="bad" id="pdAll">全部改回未收</button>`:`<button type="button" class="pri" id="pdAll">全部標記已收</button>`):'';
+    $('#payDetail').innerHTML=`<h2>${face(s.color,s.name)}${esc(s.name)} · ${mo} 月</h2>
+      <p class="sum">${sum}</p>
+      <div>${rows}</div>
+      <div class="col" style="margin-top:14px">${all}<button type="button" id="pdBill">產生收款單</button><button data-close>關閉</button></div>`;
   };
   payDetail.refresh=draw;
-  $('#sheet').classList.add('pay-sheet');
   open(`<div id="payDetail"></div>`);
   draw();
+  const rec=id=>records().find(x=>x.id===id);
   $('#payDetail').onclick=e=>{
-    const pay=e.target.closest('[data-payrc]');
-    if(pay){const r=records().find(x=>x.id===pay.dataset.payrc);if(r&&!isPaid(r))setLessonPaid(r,true);draw();return}
-    const un=e.target.closest('[data-unpayrc]');
-    if(un){const r=records().find(x=>x.id===un.dataset.unpayrc);if(!r)return;askConfirm(`要把 ${s.name} ${dlab(r.start)} 這堂課改回未收嗎？`,'確定改回未收',()=>{setLessonPaid(r,false);draw()});}
+    const t=e.target.closest('button');if(!t)return;
+    if(t.id==='pdBill'){billSheet(sid);return}
+    if(t.id==='pdAll'){const x=payRows().find(r=>r.s.id===sid);if(!x)return;if(x.paid)confirmTap(t,()=>unpayStu(sid));else payStu(sid);return}
+    if(t.dataset.payrc){const r=rec(t.dataset.payrc);if(r)setPaid([r],true,0,`${s.name} ${dlab(r.start)} 已標記已收`);return}
+    if(t.dataset.unpayrc){const r=rec(t.dataset.unpayrc);if(r)confirmTap(t,()=>setPaid([r],false,0,`${s.name} ${dlab(r.start)} 已改回未收`))}
   };
   $('#payDetail').onchange=e=>{
     const inp=e.target.closest('[data-paidat]');if(!inp||!inp.value)return;
-    const r=records().find(x=>x.id===inp.dataset.paidat);if(!r)return;
-    setLessonPaid(r,true,atTime(inp.value+'T00:00','12:00'));draw();
+    const r=rec(inp.dataset.paidat);if(r)setPaid([r],true,atTime(inp.value+'T00:00','12:00'),'已更新收款日');
   };
 }
 function delPlanSheet(o){
@@ -955,17 +948,18 @@ function billText(s,rs){
 function billSheet(sid){
   const s=stuOf(sid),all=records().filter(r=>r.sid===sid&&r.end).sort((a,b)=>b.start-a.start);
   const ym=d=>{const x=new Date(d);return x.getFullYear()*12+x.getMonth()},cur=view.getFullYear()*12+view.getMonth();
-  let pick=new Set(all.filter(r=>!isPaid(r)).map(r=>r.id));
+  let pick=new Set(all.filter(r=>!isPaid(r)).map(r=>r.id)),pre0='due';
+  if(!pick.size){pick=new Set(all.filter(r=>ym(r.start)===cur).map(r=>r.id));pre0='cur'}
   const presets=[['due','未收的'],['cur','這個月'],['prev','上個月'],['all','全部'],['none','清除']];
   let greet=greetNow(),feeManual=null;
   let subjects=initSubjects(s,all.filter(r=>pick.has(r.id)));
   const unpaid=all.filter(r=>!isPaid(r));
   const spanOf=rs=>rs.length?[toLocal(Math.min(...rs.map(r=>r.start))).slice(0,10),toLocal(Math.max(...rs.map(r=>r.start))).slice(0,10)]:['',''];
-  const [defFrom,defTo]=spanOf(unpaid.length?unpaid:all);
+  const [defFrom,defTo]=spanOf(all.filter(r=>pick.has(r.id)).length?all.filter(r=>pick.has(r.id)):all);
   open(`<div id="billForm">
     <h2>${face(s.color,s.name)}${esc(s.name)} 的收款單</h2>
-    <p class="note" style="text-align:left;margin:0 0 10px">勾選要放進收款單的課（預設是未收的），再填進度和稱呼。可以跨月份。</p>
-    <div class="durs" id="bPre">${presets.map(([k,l])=>`<button type="button" data-pre="${k}" aria-pressed="${k==='due'}">${l}</button>`).join('')}</div>
+    <p class="note" style="text-align:left;margin:0 0 10px">勾選要放進收款單的課，可以跨月份。預設先勾未收的課。</p>
+    <div class="durs" id="bPre">${presets.map(([k,l])=>`<button type="button" data-pre="${k}" aria-pressed="${k===pre0}">${l}</button>`).join('')}</div>
     <div class="f2"><label>從這天<input id="bFrom" type="date" value="${esc(defFrom)}"></label><label>到這天<input id="bTo" type="date" value="${esc(defTo)}"></label></div>
     <div class="blist" id="bList"></div>
     <p class="sum" id="bSum"></p>
@@ -982,12 +976,8 @@ function billSheet(sid){
     <p class="note" style="text-align:left;margin:0 0 8px">按「複製」後貼到 LINE 傳給家長。複製不了的話，可以長按文字全選複製。</p>
     <div class="col">
       <button class="go" id="bCopy">複製</button>
-      <button id="bPaid">收到了</button>
+      <button id="bPaid">標記已收</button>
       <button data-close>關閉</button>
-    </div>
-    <div id="bAsk" hidden>
-      <p>要把這幾堂課改成已收嗎？</p>
-      <div class="col"><button class="pri" id="bYes">確定改回未收</button><button id="bNo">先不要</button></div>
     </div>
   </div>`);
   const form=$('#billForm');
@@ -1023,7 +1013,7 @@ function billSheet(sid){
     $('#bSum').innerHTML=recs.length?`已選 <b>${days.length}</b> 天（${recs.length} 堂），共 <b>${fmtH(days.reduce((a,x)=>a+x.mins,0)/60)}</b> · $ ${feeStr(fee)}`:'還沒有勾選任何一堂';
     $('#billOut').value=recs.length?build():'請先勾選要出收據的上課日。';
     const ok=!!recs.length;$('#bCopy').disabled=$('#bPaid').disabled=!ok;
-    $('#bPaid').textContent=ok&&recs.every(isPaid)?'改回未收':'收到了';
+    if(!$('#bPaid').dataset.armed){const un=ok&&recs.every(isPaid);$('#bPaid').textContent=un?'改回未收':'標記已收';$('#bPaid').className=un?'bad':''}
   };
   const setPre=(k)=>{form.querySelectorAll('#bPre [data-pre]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pre===k))};
   drawList();drawSubs();drawOut();
@@ -1044,15 +1034,9 @@ function billSheet(sid){
   $('#bSubs').onclick=e=>{const b=e.target.closest('[data-delsub]');if(!b)return;subjects=readSubs();subjects.splice(+b.dataset.delsub,1);if(!subjects.length)subjects=[{name:'',text:''}];drawSubs();drawOut()};
   const copyTxt=async()=>{const txt=($('#billOut').value||'').trimEnd();const ta=$('#billOut');ta.focus();ta.select();let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(_){}}persist();toast(ok?'已複製！可貼到 LINE 了':'請長按文字手動複製')};
   $('#bCopy').onclick=copyTxt;
-  const markSel=()=>{const sel=selRecs();if(!sel.length)return;const unmark=sel.every(isPaid),olds=new Map();
-    const save=(id,v)=>{if(!olds.has(id))olds.set(id,items.get(id));v?put(id,v):del(id)};
-    if(unmark){sel.forEach(r=>{const mk=payId(r.sid,ymOf(new Date(r.start)));if(items.get(mk)){records().filter(x=>x.sid===r.sid&&x.end&&ymOf(new Date(x.start))===ymOf(new Date(r.start))&&!pick.has(x.id)).forEach(x=>save(x.id,{...items.get(x.id),paid:true}));save(mk,null)}
-      const v=items.get(r.id);if(v)save(r.id,{...v,paid:false})})}
-    else sel.forEach(r=>{const v=items.get(r.id);if(v&&!v.paid)save(r.id,{...v,paid:true})});
-    if(!unmark)coins($('#bPaid'),12);persist();close();toast(`${s.name} 的 ${sel.length} 堂${unmark?'已改回未收':'已收到'}`,()=>olds.forEach((v,id)=>v?put(id,v):del(id)))};
-  $('#bPaid').onclick=()=>{const sel=selRecs();if(!sel.length)return;if(sel.every(isPaid)){$('#bAsk').hidden=false;$('#bAsk p').textContent=`要把 ${s.name} 這 ${sel.length} 堂課改回未收嗎？`;return}markSel()};
-  $('#bYes').onclick=()=>markSel();
-  $('#bNo').onclick=()=>{$('#bAsk').hidden=true};
+  $('#bPaid').onclick=e=>{const sel=selRecs();if(!sel.length)return;
+    if(sel.every(isPaid)){confirmTap(e.currentTarget,()=>{persist();close();setPaid(sel,false,0,`${s.name} 的 ${sel.length} 堂已改回未收`)});return}
+    coins(e.currentTarget,12);persist();close();setPaid(sel.filter(r=>!isPaid(r)),true,0,`${s.name} 的 ${sel.length} 堂已標記已收`)};
 }
 function copySheet(title,txt,note){
   open(`<h2>${title}</h2><p class="note" style="text-align:left;margin:0 0 10px">${note}</p><textarea id="cpT" readonly></textarea><div class="acts"><div><button data-close>關閉</button><button class="pri" id="cpB">複製</button></div></div>`);
@@ -1084,24 +1068,19 @@ function bars(el,rows){const mx=Math.max(1,...rows.map(r=>r.v));el.innerHTML=row
 function renderStats(){
   const st=students(),mr=monthRecs();
   bars($('#byStu'),st.map(s=>{const v=mr.filter(r=>r.sid===s.id).reduce((a,r)=>a+earn(r),0);return{l:s.name,v,t:'$'+money(v),c:s.color}}).filter(r=>r.v>0).sort((a,b)=>b.v-a.v));
-  const ms=[];for(let i=5;i>=0;i--){const m=new Date(view.getFullYear(),view.getMonth()-i,1),v=records().filter(r=>r.end&&inMonth(r.start,m)).reduce((a,r)=>a+earn(r),0);ms.push({l:(m.getMonth()+1)+' 月',v,t:'$'+money(v),c:i?'#cfe2da':'var(--rose)'})}
+  const ms=[];for(let i=5;i>=0;i--){const m=new Date(view.getFullYear(),view.getMonth()-i,1),v=records().filter(r=>r.end&&inMonth(r.start,m)).reduce((a,r)=>a+earn(r),0);ms.push({l:(m.getMonth()+1)+' 月',v,t:'$'+money(v),c:i?'#cfe2da':'var(--pri)'})}
   {const mx=Math.max(1,...ms.map(r=>r.v));$('#byMon').innerHTML=`<div class="vb">${ms.map((r,i)=>`<div class="vc${i===5?' cur':''}"><span class="vt n">${r.v?(r.v>=1000?(r.v/1000).toFixed(1)+'k':money(r.v)):''}</span><i style="--h:${Math.max(3,r.v/mx*100).toFixed(1)}%"></i><span class="vl">${esc(r.l)}</span></div>`).join('')}</div>`}
   const gs=GRADES.map(([l,list])=>({l,v:st.filter(s=>list.includes(s.grade)).length})),other=st.filter(s=>s.grade&&!GRADES.some(([,list])=>list.includes(s.grade))).length;if(other)gs.push({l:'其他',v:other});
-  bars($('#byAge'),st.some(s=>s.grade)?gs.filter(g=>g.v).map(g=>({...g,t:g.v+' 位',c:'var(--rose)'})):[]);
+  bars($('#byAge'),st.some(s=>s.grade)?gs.filter(g=>g.v).map(g=>({...g,t:g.v+' 位',c:'var(--pri)'})):[]);
   const dw=[0,0,0,0,0,0,0];mr.forEach(r=>dw[new Date(r.start).getDay()]+=billMin(r)/60);
-  bars($('#byDow'),mr.length?[1,2,3,4,5,6,0].map(i=>({l:'週'+WD[i],v:dw[i],t:dw[i].toFixed(1)+' 小時',c:'var(--rose)'})):[]);
+  bars($('#byDow'),mr.length?[1,2,3,4,5,6,0].map(i=>({l:'週'+WD[i],v:dw[i],t:dw[i].toFixed(1)+' 小時',c:'var(--pri)'})):[]);
 }
 
 // ---------- sheets (no <form>: the frame blocks form submission) ----------
-const open=html=>{$('#toast').classList.remove('on');if(!html.includes('payDetail'))$('#sheet').classList.remove('pay-sheet');$('#sheet').innerHTML=html;$('#modal').classList.add('on')};
-const close=()=>{$('#modal').classList.remove('on');$('#sheet').classList.remove('pay-sheet');const d=$('#dlg');if(d)d.hidden=true};
-function askConfirm(msg,ok,fn){
-  const dlg=$('#dlg');$('#dlgMsg').textContent=msg;$('#dlgYes').textContent=ok||'確定';dlg.hidden=false;
-  const done=yes=>{dlg.hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=dlg.onclick=null;if(yes&&fn)fn()};
-  $('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);dlg.onclick=e=>{if(e.target.id==='dlg')done(false)};
-}
+const open=html=>{$('#toast').classList.remove('on');$('#sheet').innerHTML=html;$('#modal').classList.add('on')};
+const close=()=>$('#modal').classList.remove('on');
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg')&&!$('#dlg').hidden){$('#dlgNo').click();return}close()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 const val=id=>$('#'+id).value.trim();
 
 function stuForm(id){
@@ -1193,8 +1172,9 @@ document.addEventListener('click',e=>{
   if(b=q('data-fix')){recForm(b.dataset.fix);return}
   if(b=q('data-skip')){const [sid,t,dk]=b.dataset.skip.split('|'),y=+dk.slice(0,4),m=+dk.slice(4,6)-1,d=+dk.slice(6),k=skipId(sid,new Date(y,m,d),t);put(k,{kind:'skip',sid,day:+dk,t});toast(`${stuOf(sid).name} ${m+1}/${d} 請假`,()=>del(k));return}
   if(b=q('data-unskip')){const [sid,t,dk]=b.dataset.unskip.split('|');del(skipId(sid,new Date(+dk.slice(0,4),+dk.slice(4,6)-1,+dk.slice(6)),t));toast('已取消請假');return}
+  if(b=q('data-more')){const c=b.closest('.lc'),title=c?c.querySelector('.lct').textContent.replace(/排定|沒有紀錄/,'').trim():'';open(`<h2>${esc(title)}</h2><div class="col more">${b.dataset.more.replace(/class="mini( bad)?"/g,(m,bad)=>bad?'class="bad"':'')}<button data-close>取消</button></div>`);return}
   if(b=q('data-move')){const [sid,tm,dk,len,type,planId,mid]=b.dataset.move.split('|');moveSheet({sid,t:tm,day:dateOf(dk),len:+len,type,planId:planId||'',moveId:mid||''});return}
-  if(b=q('data-unmove')){const id=b.dataset.unmove,old=items.get(id);if(!old)return;const back=dateOf(old.fromDay);selDay=back;if(!inMonth(back))view=new Date(back.getFullYear(),back.getMonth(),1);del(id);toast('已取消改期',()=>put(id,old));return}
+  if(b=q('data-unmove')){const id=b.dataset.unmove,old=items.get(id);if(!old)return;close();const back=dateOf(old.fromDay);selDay=back;if(!inMonth(back))view=new Date(back.getFullYear(),back.getMonth(),1);del(id);toast('已取消改期',()=>put(id,old));return}
   if(b=q('data-delplan')){const [sid,tm,dk,type,planId,mid]=b.dataset.delplan.split('|');delPlanSheet({sid,t:tm,day:dateOf(dk),type,planId:planId||'',moveId:mid||''});return}
   if(b=q('data-delp')){const id=b.dataset.delp,old=items.get(id);del(id);toast('已刪除這堂排課',()=>put(id,old));return}
   if(b=q('data-fill')){const [sid,t,dk,len]=b.dataset.fill.split('|'),day=new Date(+dk.slice(0,4),+dk.slice(4,6)-1,+dk.slice(6));recForm(null,day,{sid,start:atTime(day,t),len:+len});return}
@@ -1214,10 +1194,10 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');i
 $('#clrDemo').onclick=clearDemo;
 $('#pays').addEventListener('click',e=>{
   if(e.target.closest('[data-bill]')){billSheet(e.target.closest('[data-bill]').dataset.bill);return}
-  if(e.target.closest('[data-paytoggle]')){markMonthPaid(e.target.closest('[data-paytoggle]').dataset.paytoggle);return}
+  const ps=e.target.closest('[data-paystu]');if(ps){coins(ps,12);payStu(ps.dataset.paystu);return}
+  const us=e.target.closest('[data-unpaystu]');if(us){confirmTap(us,()=>unpayStu(us.dataset.unpaystu));return}
   const c=e.target.closest('[data-paydetail]');if(c)payDetail(c.dataset.paydetail);
 });
-$('#newBill').onclick=()=>openBill();
 matchMedia('(max-width:600px)').addEventListener('change',()=>renderCal());
 const wipeAllSheet=()=>{const ids=[...items.keys()].filter(k=>k!=='settings');if(!ids.length){toast('目前沒有資料');return}
   open(`<h2>清空所有資料？</h2><p>會刪除 ${students().length} 位學生和 ${records().length} 筆上課紀錄。刪掉後可以馬上按「復原」救回來。</p><div class="col"><button class="danger" id="wYes">確定全部清空</button><button data-close>取消</button></div>`);
