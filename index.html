@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>家教收入簿</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<meta name="app-version" content="3">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="家教收入簿">
@@ -317,6 +318,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 .lc.live .stop,.lc.live .warn{margin-top:0}
 .lc.done em{background:var(--sage-tint);color:var(--on-sage)}
 .lc.skip{opacity:.6}.lc.skip b{text-decoration:line-through}
+.lc.moved{opacity:.7}.lc.moved b{text-decoration:none}
 .mini{min-height:40px;padding:0 14px;font-size:var(--fs-sm);flex:none}
 .tacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
 .dhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dhead h2{margin:0}
@@ -562,18 +564,39 @@ function renderCal(){
 }
 const dkey=d=>{const x=new Date(d);return x.getFullYear()*10000+(x.getMonth()+1)*100+x.getDate()};
 const skipId=(sid,d,t)=>'skip_'+sid+'_'+dkey(d)+'_'+String(t).replace(':','');
+const moveKey=(sid,d,t)=>'move_'+sid+'_'+dkey(d)+'_'+String(t).replace(':','');
 const plans=()=>[...items].filter(([,v])=>v&&v.kind==='plan').map(([id,v])=>({id,...v}));
+const moves=()=>[...items].filter(([,v])=>v&&v.kind==='move').map(([id,v])=>({id,...v}));
+const dateOf=dk=>{const s=String(dk);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6))};
+const dlab=d=>{const x=new Date(d);return (x.getMonth()+1)+'/'+x.getDate()};
+const normT=t=>{const [h,m]=String(t||'').split(':');return pad(+h||0)+':'+pad(+m||0)};
 const atTime=(d,t)=>{const [h,m]=String(t).split(':').map(Number),x=new Date(d);x.setHours(h||0,m||0,0,0);return x.getTime()};
-// every planned lesson on one day: weekly slots + one-off plans, with state todo / live / done / skip
+// every planned lesson on one day: weekly slots + one-off plans + moves, with state todo / live / done / skip / moved
 function plannedOn(day){
-  const dt=new Date(day),dw=dt.getDay(),out=[];
-  students().forEach(s=>schedOf(s).filter(x=>+x.d===dw&&(!x.from||dkey(dt)>=x.from)).forEach(x=>out.push({s,t:x.t,len:+x.len||90,type:'week'})));
-  plans().filter(p=>sameDay(p.start,dt)).forEach(p=>{const s=items.get(p.sid);if(s&&s.kind==='st')out.push({s:stuOf(p.sid),t:hm(p.start),len:+p.len||90,type:'once',id:p.id,note:p.note})});
+  const dt=new Date(day),dw=dt.getDay(),dk=dkey(dt),out=[],mv=moves();
+  students().forEach(s=>schedOf(s).filter(x=>+x.d===dw&&(!x.from||dk>=x.from)).forEach(x=>{
+    const m=mv.find(z=>!z.planId&&z.sid===s.id&&normT(z.fromT)===normT(x.t)&&+z.fromDay===dk);
+    if(m)out.push({s,t:x.t,len:+x.len||90,type:'week',state:'moved',moveId:m.id,movedTo:{day:m.toDay,t:m.toT,len:+m.len||+x.len||90}});
+    else out.push({s,t:x.t,len:+x.len||90,type:'week'});
+  }));
+  plans().filter(p=>sameDay(p.start,dt)).forEach(p=>{
+    const s=items.get(p.sid);if(!s||s.kind!=='st')return;
+    const t=hm(p.start),m=mv.find(z=>z.planId===p.id);
+    if(m)out.push({s:stuOf(p.sid),t,len:+p.len||90,type:'once',id:p.id,note:p.note,state:'moved',moveId:m.id,movedTo:{day:m.toDay,t:m.toT,len:+m.len||+p.len||90}});
+    else out.push({s:stuOf(p.sid),t,len:+p.len||90,type:'once',id:p.id,note:p.note});
+  });
+  mv.filter(m=>+m.toDay===dk).forEach(m=>{
+    const s=items.get(m.sid);if(!s||s.kind!=='st')return;
+    out.push({s:stuOf(m.sid),t:normT(m.toT),len:+m.len||90,type:m.planId?'once':'week',id:m.planId,note:m.note,moveId:m.id,movedFrom:{day:m.fromDay,t:m.fromT}});
+  });
   const rs=records().filter(r=>sameDay(r.start,dt));
-  return out.map(x=>{const mine=rs.filter(r=>r.sid===x.s.id);const sk=!!items.get(skipId(x.s.id,dt,x.t));
-    return {...x,state:sk?'skip':mine.some(r=>!r.end)?'live':mine.length?'done':'todo'}}).sort((a,b)=>a.t.localeCompare(b.t));
+  return out.map(x=>{
+    if(x.state==='moved')return x;
+    const mine=rs.filter(r=>r.sid===x.s.id);const sk=!!items.get(skipId(x.s.id,dt,x.t));
+    return {...x,state:sk?'skip':mine.some(r=>!r.end)?'live':mine.length?'done':'todo'};
+  }).sort((a,b)=>a.t.localeCompare(b.t));
 }
-function todaySlots(){return plannedOn(Date.now()).filter(x=>x.state!=='skip')}
+function todaySlots(){return plannedOn(Date.now()).filter(x=>x.state!=='skip'&&x.state!=='moved')}
 function renderTodo(list){
   const el=$('#todo');el.hidden=!list.length;if(!list.length)return;
   const lab={todo:'待上課',live:'上課中',done:'已上完'};
@@ -594,7 +617,7 @@ let selDay=new Date();
 function dayItems(day){
   const dt=new Date(day),out=[];
   records().filter(r=>sameDay(r.start,dt)).forEach(r=>out.push({k:'rec',t:hm(r.start),s:stuOf(r.sid),r,state:r.end?'done':'live'}));
-  plannedOn(dt).filter(x=>x.state==='todo'||x.state==='skip').forEach(x=>out.push({k:'plan',...x}));
+  plannedOn(dt).filter(x=>x.state==='todo'||x.state==='skip'||x.state==='moved').forEach(x=>out.push({k:'plan',...x}));
   return out.sort((a,b)=>a.t.localeCompare(b.t));
 }
 function lessonCard(o,dt){
@@ -606,17 +629,20 @@ function lessonCard(o,dt){
     <div class="warn" data-warn="${r.start}" hidden>已經上了超過 3 小時，是不是忘記按下課了？<button data-fix="${esc(r.id)}">修正下課時間</button></div>
     <button class="stop" data-out="${esc(r.id)}">下課</button></div>`}
   if(o.k==='rec'){const r=o.r;return `<button class="lc done" data-edit="${esc(r.id)}"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${hm(r.start)}</b> ${esc(s.name)} <em>${isPaid(r)?'已收':'已完成'}</em></div><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}${r.note?' · '+esc(r.note):''}</span></div><span class="lca n">$${money(earn(r))}</span></div></button>`}
-  const meta=`${lenTxt(o.len)} · ${o.type==='week'?'每週固定':'單次'}${o.note?' · '+esc(o.note):''}`;
-  if(o.state==='skip')return `<div class="lc skip"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>請假</em></div><span class="m">${meta}</span></div><button class="mini" data-unskip="${K}">取消請假</button></div></div>`;
-  const acts=isToday?`<button class="pri" data-begin="${esc(s.id)}">開始上課</button><button class="mini" data-skip="${K}">請假</button>`
-    :past?`<button data-fill="${K}|${o.len}">補登這堂</button><button class="mini" data-skip="${K}">請假</button>`
-    :`<button class="mini" data-skip="${K}">請假</button>`;
-  return `<div class="lc todo"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>${past?'沒有紀錄':'排定'}</em></div><span class="m">${meta} · 約 $${money(o.len/60*(+s.rate||0))}</span></div>${o.type==='once'?`<button class="mini bad" data-delp="${esc(o.id)}" aria-label="刪除這堂排課">刪除</button>`:''}</div><div class="lcb">${acts}</div></div>`;
+  const meta=`${lenTxt(o.len)} · ${o.type==='week'?'每週固定':'單次'}${o.note?' · '+esc(o.note):''}${o.movedFrom?' · 從 '+dlab(dateOf(o.movedFrom.day))+' '+esc(normT(o.movedFrom.t))+' 改期':''}`;
+  const moveBtn=`<button class="mini" data-move="${K}|${o.len}|${o.type}|${esc(o.id||'')}|${esc(o.moveId||'')}">改期</button>`;
+  const unmove=o.moveId?`<button class="mini" data-unmove="${esc(o.moveId)}">取消改期</button>`:'';
+  if(o.state==='moved')return `<div class="lc skip moved"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>已改期</em></div><span class="m">${meta} · 改到 ${dlab(dateOf(o.movedTo.day))} ${esc(normT(o.movedTo.t))}</span></div>${unmove}</div></div>`;
+  if(o.state==='skip')return `<div class="lc skip"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>請假</em></div><span class="m">${meta}</span></div><div class="lcb"><button class="mini" data-unskip="${K}">取消請假</button>${unmove}</div></div></div>`;
+  const acts=isToday?`<button class="pri" data-begin="${esc(s.id)}">開始上課</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}`
+    :past?`<button data-fill="${K}|${o.len}">補登這堂</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}`
+    :`<button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}`;
+  return `<div class="lc todo"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>${past?'沒有紀錄':'排定'}</em></div><span class="m">${meta} · 約 $${money(o.len/60*(+s.rate||0))}</span></div>${o.type==='once'&&!o.moveId?`<button class="mini bad" data-delp="${esc(o.id)}" aria-label="刪除這堂排課">刪除</button>`:''}</div><div class="lcb">${acts}</div></div>`;
 }
 function renderToday(){
   const st=students(),list=dayItems(Date.now());
   const left=list.filter(o=>o.k==='plan'&&o.state==='todo').length,done=list.filter(o=>o.state==='done').length;
-  const lv=list.filter(o=>o.state==='live').length;$('#todaySub').textContent=st.length?(list.length?[lv?`${lv} 堂上課中`:'',left?`還有 ${left} 堂`:'',done?`已上完 ${done} 堂`:''].filter(Boolean).join('，')||'今天的課都請假了':'今天沒有排課'):'';
+  const lv=list.filter(o=>o.state==='live').length;$('#todaySub').textContent=st.length?(list.length?[lv?`${lv} 堂上課中`:'',left?`還有 ${left} 堂`:'',done?`已上完 ${done} 堂`:''].filter(Boolean).join('，')||(list.every(o=>o.state==='moved')?'今天的課都改期了':list.some(o=>o.state==='moved')?'今天的課都請假或改期了':'今天的課都請假了'):'今天沒有排課'):'';
   $('#todayActs').hidden=!st.length;
   if(!st.length){$('#todayList').innerHTML=`<ol class="steps"><li><b>1</b><span>先新增學生（姓名、年級、時薪）</span></li><li><b>2</b><span>到「課表」排課，或按「臨時加一堂」</span></li><li><b>3</b><span>上課按「開始上課」，下課按「下課」，收入自動算好</span></li></ol><button class="pri big-add" id="firstStu">＋ 新增第一位學生</button><button class="big-add" id="firstDemo">先用範例資料看看</button>`;
     $('#firstStu').onclick=()=>stuForm();$('#firstDemo').onclick=demo;return}
@@ -678,6 +704,35 @@ function planForm(day,weekly){
       put(sid,{...s,sched:[...sc,{d:d.getDay(),t,len,from:dkey(d)}]});toast(`已排好：${s.name} 每週${WD[d.getDay()]} ${t}`)}
     else{const id=newId('pl_');put(id,{kind:'plan',sid,start:atTime(d,t),len,note:val('pNote')});toast(`已排好：${s.name} ${d.getMonth()+1}/${d.getDate()} ${t}`,()=>del(id))}
     selDay=d;view=new Date(d.getFullYear(),d.getMonth(),1);close();render()};
+}
+function moveSheet(o){
+  const from=o.moveId?items.get(o.moveId):null;
+  const originDay=from?dateOf(from.fromDay):o.day,originT=normT(from?from.fromT:o.t);
+  const curDay=from?dateOf(from.toDay):o.day,curT=normT(from?from.toT:o.t);
+  let len=+(from&&from.len||o.len)||90;
+  const ds=toLocal(curDay.getTime()).slice(0,10),s=stuOf(o.sid);
+  open(`<h2>${face(s.color,s.name)}改期</h2>
+    <p class="note" style="text-align:left;margin:0 0 10px">${esc(s.name)} 原本 ${dlab(originDay)}（${WD[originDay.getDay()]}）<b class="n">${esc(originT)}</b>。只改這一堂，每週固定的規則不會變。</p>
+    <div class="f2 keep"><label>改到哪一天<input id="mD" type="date" value="${ds}"></label><label>幾點上課<input id="mT" type="time" value="${esc(curT)}"></label></div>
+    <label>上課長度</label><div class="durs" id="mLen">${LENS.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===len}">${lenTxt(m)}</button>`).join('')}</div>
+    <p class="sum" id="mSum"></p>
+    <div class="acts"><div><button data-close>取消</button><button class="pri" id="mSave">確定改期</button></div></div>`);
+  const sum=()=>{const d=new Date(val('mD')+'T00:00'),t=normT(val('mT'));if(isNaN(d)||!val('mT')){$('#mSum').textContent='請選日期和時間';return}
+    const same=+dkey(d)===+dkey(originDay)&&t===originT&&len===(+(from&&from.fromLen||o.len)||90);
+    $('#mSum').innerHTML=same?'請選不同的日期或時間':`改到 ${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）<b>${esc(t)}</b> 上 ${lenTxt(len)}，預估 <b>NT$ ${money(len/60*(+s.rate||0))}</b>`};
+  sum();
+  $('#mD').onchange=$('#mD').oninput=$('#mT').onchange=$('#mT').oninput=sum;
+  $('#mLen').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;len=+b.dataset.m;$('#mLen').querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));sum()};
+  $('#mSave').onclick=()=>{const d=new Date(val('mD')+'T00:00'),t=normT(val('mT'));if(isNaN(d)||!val('mT')){toast('請選日期和時間');return}
+    const fromLen=+(from&&from.fromLen||o.len)||90;
+    if(+dkey(d)===+dkey(originDay)&&t===originT&&len===fromLen){toast('請選不同的日期或時間');return}
+    const k=o.moveId||moveKey(o.sid,originDay,originT);
+    const clash=plannedOn(d).some(x=>x.state!=='moved'&&x.s.id===o.sid&&normT(x.t)===t&&x.moveId!==k);
+    if(clash){toast('那天這個時段已經有這位學生的課');return}
+    const old=from?{...from}:null;
+    selDay=d;view=new Date(d.getFullYear(),d.getMonth(),1);
+    put(k,{kind:'move',sid:o.sid,fromDay:+dkey(originDay),fromT:originT,toDay:+dkey(d),toT:t,len,fromLen,type:o.type==='once'?'once':'week',...(o.planId?{planId:o.planId}:{})});
+    close();toast(`${s.name} 已改期到 ${d.getMonth()+1}/${d.getDate()} ${t}`,()=>old?put(k,old):del(k))};
 }
 const isPaid=r=>!!r.paid||!!items.get(payId(r.sid,ymOf(new Date(r.start))));
 function payRows(){
@@ -926,7 +981,7 @@ function stuForm(id){
   if(id)$('#sDel').onclick=()=>{const old=items.get(id),rs=records().filter(r=>r.sid===id);
     $('#sheet').innerHTML=`<h2>${face(old.color,old.name)}刪除「${esc(old.name)}」？</h2><p>${rs.length?`${esc(old.name)} 還有 <b>${rs.length}</b> 筆上課紀錄。`:'這位學生沒有上課紀錄。'}</p>
       <div class="col">${rs.length?'<button class="pri" id="dAll">連上課紀錄一起刪除</button><button id="dOnly">只刪學生，保留紀錄（收入照算）</button>':'<button class="pri" id="dAll">刪除</button>'}<button data-close>取消</button></div>`;
-    $('#dAll').onclick=()=>{const ids=[id,...rs.map(r=>r.id),...[...items].filter(([,v])=>v&&['pay','plan','skip'].includes(v.kind)&&v.sid===id).map(([k])=>k)];wipe(ids);close();toast('已刪除「'+old.name+'」'+(rs.length?'和 '+rs.length+' 筆紀錄':''),undoWipe(ids))};
+    $('#dAll').onclick=()=>{const ids=[id,...rs.map(r=>r.id),...[...items].filter(([,v])=>v&&['pay','plan','skip','move'].includes(v.kind)&&v.sid===id).map(([k])=>k)];wipe(ids);close();toast('已刪除「'+old.name+'」'+(rs.length?'和 '+rs.length+' 筆紀錄':''),undoWipe(ids))};
     const o=$('#dOnly');if(o)o.onclick=()=>{wipe([id]);close();toast('已刪除「'+old.name+'」（紀錄保留）',undoWipe([id]))}};
 }
 function recForm(id,day,pre){
@@ -958,7 +1013,7 @@ function recForm(id,day,pre){
 let lastWipe=null;
 function wipe(ids){lastWipe=ids.map(k=>[k,items.get(k)]).filter(([,v])=>v);ids.forEach(k=>items.delete(k));if(mode==='db')ids.forEach(k=>send(()=>col.doc(k).delete()));else saveLocal();render()}
 function undoWipe(){const back=lastWipe;return()=>{back.forEach(([k,v])=>{items.set(k,v);if(mode==='db')send(()=>col.doc(k).set(v))});if(mode!=='db')saveLocal();render()}}
-const demoIds=()=>[...items].filter(([k,v])=>k.startsWith('st_demo')||k.startsWith('rc_demo')||(v&&['rc','pay','plan','skip'].includes(v.kind)&&String(v.sid||'').startsWith('st_demo'))).map(([k])=>k);
+const demoIds=()=>[...items].filter(([k,v])=>k.startsWith('st_demo')||k.startsWith('rc_demo')||(v&&['rc','pay','plan','skip','move'].includes(v.kind)&&String(v.sid||'').startsWith('st_demo'))).map(([k])=>k);
 function clearDemo(){const ids=demoIds();if(!ids.length)return;wipe(ids);toast('範例資料清掉了，可以開始放你自己的學生',undoWipe())}
 function demo(){
   const now=new Date(),y=now.getFullYear(),m=now.getMonth();
@@ -986,6 +1041,8 @@ document.addEventListener('click',e=>{
   if(b=q('data-fix')){recForm(b.dataset.fix);return}
   if(b=q('data-skip')){const [sid,t,dk]=b.dataset.skip.split('|'),y=+dk.slice(0,4),m=+dk.slice(4,6)-1,d=+dk.slice(6),k=skipId(sid,new Date(y,m,d),t);put(k,{kind:'skip',sid,day:+dk,t});toast(`${stuOf(sid).name} ${m+1}/${d} 請假`,()=>del(k));return}
   if(b=q('data-unskip')){const [sid,t,dk]=b.dataset.unskip.split('|');del(skipId(sid,new Date(+dk.slice(0,4),+dk.slice(4,6)-1,+dk.slice(6)),t));toast('已取消請假');return}
+  if(b=q('data-move')){const [sid,tm,dk,len,type,planId,mid]=b.dataset.move.split('|');moveSheet({sid,t:tm,day:dateOf(dk),len:+len,type,planId:planId||'',moveId:mid||''});return}
+  if(b=q('data-unmove')){const id=b.dataset.unmove,old=items.get(id);if(!old)return;const back=dateOf(old.fromDay);selDay=back;if(!inMonth(back))view=new Date(back.getFullYear(),back.getMonth(),1);del(id);toast('已取消改期',()=>put(id,old));return}
   if(b=q('data-delp')){const id=b.dataset.delp,old=items.get(id);del(id);toast('已刪除這堂排課',()=>put(id,old));return}
   if(b=q('data-fill')){const [sid,t,dk,len]=b.dataset.fill.split('|'),day=new Date(+dk.slice(0,4),+dk.slice(4,6)-1,+dk.slice(6));recForm(null,day,{sid,start:atTime(day,t),len:+len});return}
   if(b=q('data-edit')){if(b.closest('#recs,#todayList,#dayBox'))recForm(b.dataset.edit)}
