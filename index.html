@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>家教收入簿</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
-<meta name="app-version" content="3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<meta name="app-version" content="4">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="家教收入簿">
@@ -207,12 +207,20 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 .paysum span{display:block;font-size:var(--fs-xs);color:var(--mute)}
 .paysum b{font-size:var(--fs-lg)}.paysum div:last-child b{color:var(--pri)}
 .ill-coins{position:absolute;right:14px;top:-24px;width:72px;height:auto}
-.payr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center}
+.payr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;width:100%;height:auto;padding:14px;text-align:left;cursor:pointer}
 .payr>svg{width:52px;height:52px}
 .amt2{font-size:var(--fs-lg);color:var(--pri)}
-.pact{display:grid;gap:8px}
+.amt2.ok{color:var(--on-sage)}
+.pact{display:flex;flex-wrap:wrap;gap:8px}
+.payr .pact{grid-column:1/-1}
+.payr .pact .pri,.payr .pact .pst{flex:1;min-width:132px}
 .pst{background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--line)}
-.pst.on{background:var(--pri);color:#fff;box-shadow:none}
+.pst.on{background:var(--sage-d);color:#fff;box-shadow:none}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .m{display:block;font-size:var(--fs-xs);color:var(--mute)}
+.prow .paidat{margin-top:6px;max-width:11.5em;min-height:40px;padding:0 10px;font-size:var(--fs-sm)}
+#p-pay .calh{margin-bottom:12px}#p-pay .calh h2{margin:0;font-size:var(--fs-lg)}
 
 /* stats */
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -412,8 +420,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
   <div class="list" id="stus"></div>
 </section>
 <section id="p-pay" hidden>
+  <div class="calh"><button class="mbtn" data-mon="-1" aria-label="上個月">‹</button><h2 class="monLab"></h2><button class="mbtn" data-mon="1" aria-label="下個月">›</button></div>
   <div class="card paysum"><svg class="ill-coins" viewBox="0 0 90 70" aria-hidden="true"><ellipse cx="45" cy="62" rx="36" ry="5" fill="#2f3b3b" opacity=".1"/><g fill="#F5C842" stroke="#d9a82a" stroke-width="3"><rect x="14" y="44" width="34" height="12" rx="6"/><rect x="14" y="32" width="34" height="12" rx="6"/><rect x="18" y="20" width="34" height="12" rx="6"/></g><circle cx="64" cy="40" r="16" fill="#F0932B"/><text x="64" y="41" text-anchor="middle" dominant-baseline="central" font-family="Fredoka" font-weight="700" font-size="18" fill="#fff">$</text></svg><div><span>本月應收</span><b class="n" id="pTot">$0</b></div><div><span>已收</span><b class="n" id="pGot">$0</b></div><div><span>還沒收</span><b class="n" id="pDue">$0</b></div></div>
-  <div class="bar"><span class="note" style="margin:0">產生可貼到 LINE 的收款單</span><button class="pri" id="newBill">產生收款單</button></div>
+  <div class="bar"><span class="note" style="margin:0">點學生看每堂是否已收。還沒收的可以先標記，或產生收款單。</span><button class="mini" id="newBill">產生收款單</button></div>
   <div class="list" id="pays"></div>
 </section>
 <section id="p-sta" hidden>
@@ -487,6 +496,14 @@ let q=Promise.resolve();
 function send(fn){q=q.then(fn).catch(e=>{$('#status').textContent=e&&e.code==='quota_exceeded'?'資料量已滿，請刪除部分舊紀錄。':'剛剛有一筆沒存到雲端，請再試一次。'});return q}
 function put(id,obj){items.set(id,obj);render();if(mode==='db')send(()=>col.doc(id).set(obj));else saveLocal()}
 function del(id){items.delete(id);render();if(mode==='db')send(()=>col.doc(id).delete());else saveLocal()}
+function applyChanges(changes,msg){
+  const olds=changes.map(({id})=>({id,had:items.has(id),v:items.get(id)}));
+  changes.forEach(({id,v})=>{if(v==null)items.delete(id);else items.set(id,v)});
+  if(mode==='db')changes.forEach(({id,v})=>send(()=>v==null?col.doc(id).delete():col.doc(id).set(v)));
+  else saveLocal();
+  render();
+  if(msg)toast(msg,()=>{olds.forEach(o=>{if(!o.had)items.delete(o.id);else items.set(o.id,o.v);if(mode==='db')send(()=>o.had?col.doc(o.id).set(o.v):col.doc(o.id).delete())});if(mode!=='db')saveLocal();render()});
+}
 
 // ---------- fx ----------
 function toast(msg,fn){$('#toastMsg').textContent=msg;const t=$('#toast');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');undoFn=fn||null;$('#undo').style.display=fn?'':'none';clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4500)}
@@ -508,7 +525,7 @@ function render(){
   $('#kStu').textContent=st.length+' 位';
   document.querySelectorAll('.monLab').forEach(el=>el.textContent=view.getFullYear()+' 年 '+(view.getMonth()+1)+' 月');
   renderEst();renderToday();
-  renderCal();renderRecs();renderStus();renderStats();if(tab==='pay')renderPay();if(tab==='cal'){renderDayBox();renderWeekly()}
+  renderCal();renderRecs();renderStus();renderStats();if(tab==='pay')renderPay();if(tab==='cal'){renderDayBox();renderWeekly()}if($('#payDetail')&&payDetail.refresh)payDetail.refresh();
   $('#demoBar').hidden=!demoIds().length;
 }
 const RC=2*Math.PI*36;
@@ -570,6 +587,8 @@ const moves=()=>[...items].filter(([,v])=>v&&v.kind==='move').map(([id,v])=>({id
 const dateOf=dk=>{const s=String(dk);return new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6))};
 const dlab=d=>{const x=new Date(d);return (x.getMonth()+1)+'/'+x.getDate()};
 const normT=t=>{const [h,m]=String(t||'').split(':');return pad(+h||0)+':'+pad(+m||0)};
+const dropKey=(sid,d,t)=>'drop_'+sid+'_'+dkey(d)+'_'+String(normT(t)).replace(':','');
+const isDropped=(sid,d,t)=>!!items.get(dropKey(sid,d,t));
 const atTime=(d,t)=>{const [h,m]=String(t).split(':').map(Number),x=new Date(d);x.setHours(h||0,m||0,0,0);return x.getTime()};
 // every planned lesson on one day: weekly slots + one-off plans + moves, with state todo / live / done / skip / moved
 function plannedOn(day){
@@ -590,7 +609,10 @@ function plannedOn(day){
     out.push({s:stuOf(m.sid),t:normT(m.toT),len:+m.len||90,type:m.planId?'once':'week',id:m.planId,note:m.note,moveId:m.id,movedFrom:{day:m.fromDay,t:m.fromT}});
   });
   const rs=records().filter(r=>sameDay(r.start,dt));
-  return out.map(x=>{
+  return out.filter(x=>{
+    const originDay=x.movedFrom?dateOf(x.movedFrom.day):dt,originT=x.movedFrom?x.movedFrom.t:x.t;
+    return !isDropped(x.s.id,originDay,originT)&&!isDropped(x.s.id,dt,x.t);
+  }).map(x=>{
     if(x.state==='moved')return x;
     const mine=rs.filter(r=>r.sid===x.s.id);const sk=!!items.get(skipId(x.s.id,dt,x.t));
     return {...x,state:sk?'skip':mine.some(r=>!r.end)?'live':mine.length?'done':'todo'};
@@ -634,10 +656,11 @@ function lessonCard(o,dt){
   const unmove=o.moveId?`<button class="mini" data-unmove="${esc(o.moveId)}">取消改期</button>`:'';
   if(o.state==='moved')return `<div class="lc skip moved"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>已改期</em></div><span class="m">${meta} · 改到 ${dlab(dateOf(o.movedTo.day))} ${esc(normT(o.movedTo.t))}</span></div>${unmove}</div></div>`;
   if(o.state==='skip')return `<div class="lc skip"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>請假</em></div><span class="m">${meta}</span></div><div class="lcb"><button class="mini" data-unskip="${K}">取消請假</button>${unmove}</div></div></div>`;
-  const acts=isToday?`<button class="pri" data-begin="${esc(s.id)}">開始上課</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}`
-    :past?`<button data-fill="${K}|${o.len}">補登這堂</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}`
-    :`<button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}`;
-  return `<div class="lc todo"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>${past?'沒有紀錄':'排定'}</em></div><span class="m">${meta} · 約 $${money(o.len/60*(+s.rate||0))}</span></div>${o.type==='once'&&!o.moveId?`<button class="mini bad" data-delp="${esc(o.id)}" aria-label="刪除這堂排課">刪除</button>`:''}</div><div class="lcb">${acts}</div></div>`;
+  const delBtn=`<button class="mini bad" data-delplan="${K}|${o.type}|${esc(o.id||'')}|${esc(o.moveId||'')}">刪除</button>`;
+  const acts=isToday?`<button class="pri" data-begin="${esc(s.id)}">開始上課</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}${delBtn}`
+    :past?`<button data-fill="${K}|${o.len}">補登這堂</button><button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}${delBtn}`
+    :`<button class="mini" data-skip="${K}">請假</button>${moveBtn}${unmove}${delBtn}`;
+  return `<div class="lc todo"><div class="lch">${face(s.color,s.name)}<div class="lci"><div class="lct"><b class="n">${esc(o.t)}</b> ${esc(s.name)} <em>${past?'沒有紀錄':'排定'}</em></div><span class="m">${meta} · 約 $${money(o.len/60*(+s.rate||0))}</span></div></div><div class="lcb">${acts}</div></div>`;
 }
 function renderToday(){
   const st=students(),list=dayItems(Date.now());
@@ -735,6 +758,7 @@ function moveSheet(o){
     close();toast(`${s.name} 已改期到 ${d.getMonth()+1}/${d.getDate()} ${t}`,()=>old?put(k,old):del(k))};
 }
 const isPaid=r=>!!r.paid||!!items.get(payId(r.sid,ymOf(new Date(r.start))));
+const paidAtOf=r=>{if(!isPaid(r))return 0;if(r.paidAt)return +r.paidAt;const p=items.get(payId(r.sid,ymOf(new Date(r.start))));return (p&&p.at)||0};
 function payRows(){
   const mr=monthRecs();
   return students().map(s=>{const rs=mr.filter(r=>r.sid===s.id).sort((a,b)=>a.start-b.start),pr=rs.filter(isPaid);
@@ -743,14 +767,99 @@ function payRows(){
 function renderPay(){
   const rows=payRows(),tot=rows.reduce((a,x)=>a+x.amt,0),got=rows.reduce((a,x)=>a+x.got,0);
   $('#pTot').textContent='$'+money(tot);$('#pGot').textContent='$'+money(got);$('#pDue').textContent='$'+money(tot-got);
-  $('#pays').innerHTML=rows.length?rows.map((x,i)=>`<div class="card payr pop" style="--i:${i}">${face(x.s.color,x.s.name)}<div><div class="nm">${esc(x.s.name)}</div><div class="d">${x.rs.length} 堂 · ${(x.mins/60).toFixed(1)} 小時${x.nPaid&&!x.paid?` · 已收 ${x.nPaid} 堂`:''}</div><b class="n amt2">$${money(x.amt-x.got||x.amt)}</b>${x.nPaid&&!x.paid?'<span class="tag">還沒收</span>':''}</div>
-    <div class="pact"><span class="pstat${x.paid?' on':''}">${x.paid?'✓ 全部已收':x.nPaid?`還有 ${x.rs.length-x.nPaid} 堂沒收`:'還沒收'}</span><button class="pri" data-bill="${esc(x.s.id)}">產生收款單</button></div></div>`).join('')
+  $('#pays').innerHTML=rows.length?rows.map((x,i)=>{
+    const due=x.amt-x.got,st=x.paid?'✓ 全部已收':x.nPaid?`已收 ${x.nPaid}/${x.rs.length} 堂`:'還沒收';
+    const bill=x.paid?'':`<button class="mini" data-bill="${esc(x.s.id)}">產生收款單</button>`;
+    return `<div class="card payr pop" style="--i:${i}" data-paydetail="${esc(x.s.id)}">${face(x.s.color,x.s.name)}<div><div class="nm">${esc(x.s.name)}</div><div class="d">${x.rs.length} 堂 · ${(x.mins/60).toFixed(1)} 小時 · ${st}</div><b class="n amt2${x.paid?' ok':''}">$${money(x.paid?x.amt:due)}</b></div>
+    <div class="pact"><button type="button" class="${x.paid?'pst on':'pri'}" data-paytoggle="${esc(x.s.id)}">${x.paid?'已收':'標記已收'}</button>${bill}</div></div>`}).join('')
     :`<div class="empty">${ILL.pay}這個月還沒有要收的費用</div>`;
 }
 function togglePaidMonth(sid){
-  const x=payRows().find(r=>r.s.id===sid);if(!x)return;const k=payId(sid),nm=x.s.name,mo=view.getMonth()+1;
-  if(x.paid){const olds=x.rs.filter(r=>r.paid).map(r=>[r.id,items.get(r.id)]),pd=items.get(k);if(pd)del(k);olds.forEach(([id,v])=>put(id,{...v,paid:false}));toast(nm+' '+mo+' 月改回還沒收',()=>{if(pd)put(k,pd);olds.forEach(([id,v])=>put(id,v))})}
-  else{put(k,{kind:'pay',sid,ym:ymOf(),paid:true,at:Date.now()});toast(nm+' '+mo+' 月學費已收',()=>del(k));return true}
+  const x=payRows().find(r=>r.s.id===sid);if(!x)return;const k=payId(sid),nm=x.s.name,mo=view.getMonth()+1,changes=[];
+  if(x.paid){
+    if(items.get(k))changes.push({id:k,v:null});
+    x.rs.forEach(r=>{const v=items.get(r.id);if(v&&(v.paid||v.paidAt)){const n={...v};delete n.paid;delete n.paidAt;changes.push({id:r.id,v:n})}});
+    applyChanges(changes,nm+' '+mo+' 月改回還沒收');
+  }else{
+    applyChanges([{id:k,v:{kind:'pay',sid,ym:ymOf(),paid:true,at:Date.now()}}],nm+' '+mo+' 月已標記收到');
+  }
+}
+function setLessonPaid(r,on,at){
+  const v=items.get(r.id);if(!v)return;const ym=ymOf(new Date(r.start)),k=payId(r.sid,ym),changes=[];
+  if(on){
+    const when=at||paidAtOf(r)||Date.now();
+    changes.push({id:r.id,v:{...v,paid:true,paidAt:when}});
+    applyChanges(changes,stuOf(r.sid).name+' '+dlab(r.start)+' 已標記收到');
+    return;
+  }
+  const month=items.get(k);
+  if(month){
+    records().filter(x=>x.sid===r.sid&&x.end&&ymOf(new Date(x.start))===ym&&x.id!==r.id).forEach(x=>{
+      const cur=items.get(x.id);if(cur&&!cur.paid)changes.push({id:x.id,v:{...cur,paid:true,paidAt:cur.paidAt||month.at||Date.now()}});
+    });
+    changes.push({id:k,v:null});
+  }
+  const n={...items.get(r.id)};delete n.paid;delete n.paidAt;
+  changes.push({id:r.id,v:n});
+  applyChanges(changes,stuOf(r.sid).name+' '+dlab(r.start)+' 改回還沒收');
+}
+function payDetail(sid){
+  const s=stuOf(sid),mo=view.getMonth()+1;
+  const draw=()=>{
+    const x=payRows().find(r=>r.s.id===sid),rs=x?x.rs:[];
+    const due=x?x.amt-x.got:0;
+    const sum=x?`${rs.length} 堂 · 應收 $${money(x.amt)} · 已收 $${money(x.got)} · 還沒收 $${money(due)}`:'這個月還沒有上課紀錄';
+    const rows=rs.map(r=>{
+      const d=new Date(r.start),pd=isPaid(r),at=paidAtOf(r),ds=at?toLocal(at).slice(0,10):'';
+      return `<div class="prow"><div><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b> <span class="n">$${money(earn(r))}</span><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span>${pd?`<label class="m">收款日<input class="paidat" type="date" data-paidat="${esc(r.id)}" value="${esc(ds)}"></label>`:''}</div><button type="button" class="mini${pd?' pst on':''}" data-togglerc="${esc(r.id)}">${pd?'已收':'標記已收'}</button></div>`;
+    }).join('')||'<p class="dnone">這個月還沒有上課紀錄</p>';
+    $('#payDetail').innerHTML=`<h2>${face(s.color,s.name)}${esc(s.name)} · ${mo} 月</h2>
+      <p class="sum">${sum}</p>
+      <div id="payLessons">${rows}</div>
+      <div class="col" style="margin-top:14px"><button class="mini" id="pdBill">產生收款單</button><button data-close>關閉</button></div>`;
+    const b=$('#pdBill');if(b)b.onclick=()=>billSheet(sid);
+  };
+  payDetail.refresh=draw;
+  open(`<div id="payDetail"></div>`);
+  draw();
+  $('#payDetail').onclick=e=>{
+    const b=e.target.closest('[data-togglerc]');if(!b)return;
+    const r=records().find(x=>x.id===b.dataset.togglerc);if(!r)return;
+    setLessonPaid(r,!isPaid(r));draw();
+  };
+  $('#payDetail').onchange=e=>{
+    const inp=e.target.closest('[data-paidat]');if(!inp||!inp.value)return;
+    const r=records().find(x=>x.id===inp.dataset.paidat);if(!r)return;
+    setLessonPaid(r,true,atTime(inp.value+'T00:00','12:00'));draw();
+  };
+}
+function delPlanSheet(o){
+  const s=stuOf(o.sid),when=`${esc(s.name)} ${dlab(o.day)} ${esc(normT(o.t))}`;
+  const originDay=()=>{const mid=o.moveId&&items.get(o.moveId);return mid?dateOf(mid.fromDay):o.day};
+  const originT=()=>{const mid=o.moveId&&items.get(o.moveId);return normT(mid?mid.fromT:o.t)};
+  const dropOne=()=>{
+    const changes=[],od=originDay(),ot=originT();
+    if(o.planId&&items.get(o.planId))changes.push({id:o.planId,v:null});
+    if(o.moveId&&items.get(o.moveId))changes.push({id:o.moveId,v:null});
+    if(!o.planId)changes.push({id:dropKey(o.sid,od,ot),v:{kind:'drop',sid:o.sid,day:+dkey(od),t:ot}});
+    close();applyChanges(changes,'已刪除 '+s.name+' '+dlab(o.day)+' 這堂課');
+  };
+  const dropWeek=()=>{
+    const v=items.get(o.sid);if(!v)return;const od=originDay(),ot=originT(),wd=od.getDay();
+    const sc=schedOf(v).filter(x=>!(+x.d===wd&&normT(x.t)===ot));
+    const changes=[{id:o.sid,v:{...v,sched:sc}}];
+    if(o.moveId&&items.get(o.moveId))changes.push({id:o.moveId,v:null});
+    const sameSlot=(day,t)=>normT(t)===ot&&dateOf(day).getDay()===wd;
+    moves().filter(m=>m.sid===o.sid&&!m.planId&&sameSlot(m.fromDay,m.fromT)).forEach(m=>{if(!changes.some(c=>c.id===m.id))changes.push({id:m.id,v:null})});
+    [...items].filter(([id,m])=>m&&(m.kind==='skip'||m.kind==='drop')&&m.sid===o.sid&&sameSlot(m.day,m.t)).forEach(([id])=>{if(!changes.some(c=>c.id===id))changes.push({id,v:null})});
+    close();applyChanges(changes,'已刪除 '+s.name+' 每週'+WD[wd]+' '+ot+' 的固定課');
+  };
+  if(o.type==='once'){
+    open(`<h2>刪除這堂排課？</h2><p>${when} 刪掉之後，這天就不會再出現這堂課。</p><div class="col"><button class="danger" id="dOne">確定刪除</button><button data-close>取消</button></div>`);
+    $('#dOne').onclick=dropOne;return;
+  }
+  open(`<h2>刪除這堂課？</h2><p>${when} 是每週固定的課。可以只刪這一堂，或把之後的固定課一起刪掉。</p><div class="col"><button class="pri" id="dOne">只刪這一堂</button><button class="danger" id="dAll">刪除整個每週固定</button><button data-close>取消</button></div>`);
+  $('#dOne').onclick=dropOne;$('#dAll').onclick=dropWeek;
 }
 const callOf=s=>(s.parentCall||((s.name||'')+' 媽媽')).trim();
 const gradeTextOf=s=>(s.gradeText||GRADE_LONG[s.grade]||s.grade||'').trim();
@@ -981,7 +1090,7 @@ function stuForm(id){
   if(id)$('#sDel').onclick=()=>{const old=items.get(id),rs=records().filter(r=>r.sid===id);
     $('#sheet').innerHTML=`<h2>${face(old.color,old.name)}刪除「${esc(old.name)}」？</h2><p>${rs.length?`${esc(old.name)} 還有 <b>${rs.length}</b> 筆上課紀錄。`:'這位學生沒有上課紀錄。'}</p>
       <div class="col">${rs.length?'<button class="pri" id="dAll">連上課紀錄一起刪除</button><button id="dOnly">只刪學生，保留紀錄（收入照算）</button>':'<button class="pri" id="dAll">刪除</button>'}<button data-close>取消</button></div>`;
-    $('#dAll').onclick=()=>{const ids=[id,...rs.map(r=>r.id),...[...items].filter(([,v])=>v&&['pay','plan','skip','move'].includes(v.kind)&&v.sid===id).map(([k])=>k)];wipe(ids);close();toast('已刪除「'+old.name+'」'+(rs.length?'和 '+rs.length+' 筆紀錄':''),undoWipe(ids))};
+    $('#dAll').onclick=()=>{const ids=[id,...rs.map(r=>r.id),...[...items].filter(([,v])=>v&&['pay','plan','skip','move','drop'].includes(v.kind)&&v.sid===id).map(([k])=>k)];wipe(ids);close();toast('已刪除「'+old.name+'」'+(rs.length?'和 '+rs.length+' 筆紀錄':''),undoWipe(ids))};
     const o=$('#dOnly');if(o)o.onclick=()=>{wipe([id]);close();toast('已刪除「'+old.name+'」（紀錄保留）',undoWipe([id]))}};
 }
 function recForm(id,day,pre){
@@ -1013,7 +1122,7 @@ function recForm(id,day,pre){
 let lastWipe=null;
 function wipe(ids){lastWipe=ids.map(k=>[k,items.get(k)]).filter(([,v])=>v);ids.forEach(k=>items.delete(k));if(mode==='db')ids.forEach(k=>send(()=>col.doc(k).delete()));else saveLocal();render()}
 function undoWipe(){const back=lastWipe;return()=>{back.forEach(([k,v])=>{items.set(k,v);if(mode==='db')send(()=>col.doc(k).set(v))});if(mode!=='db')saveLocal();render()}}
-const demoIds=()=>[...items].filter(([k,v])=>k.startsWith('st_demo')||k.startsWith('rc_demo')||(v&&['rc','pay','plan','skip','move'].includes(v.kind)&&String(v.sid||'').startsWith('st_demo'))).map(([k])=>k);
+const demoIds=()=>[...items].filter(([k,v])=>k.startsWith('st_demo')||k.startsWith('rc_demo')||(v&&['rc','pay','plan','skip','move','drop'].includes(v.kind)&&String(v.sid||'').startsWith('st_demo'))).map(([k])=>k);
 function clearDemo(){const ids=demoIds();if(!ids.length)return;wipe(ids);toast('範例資料清掉了，可以開始放你自己的學生',undoWipe())}
 function demo(){
   const now=new Date(),y=now.getFullYear(),m=now.getMonth();
@@ -1032,7 +1141,10 @@ document.querySelector('.bnav').onclick=e=>{const b=e.target.closest('[data-t]')
 $('#adhoc').onclick=()=>{if(!students().length){stuForm();return}adhocSheet()};
 $('#planToday').onclick=()=>planForm(Date.now());
 $('#addWeekly').onclick=()=>planForm(selDay,true);
-$('#weekly').addEventListener('click',e=>{const b=e.target.closest('[data-delw]');if(!b)return;const [sid,i]=b.dataset.delw.split('|'),v=items.get(sid);if(!v)return;const sc=schedOf(v).filter((_,k)=>k!==+i);put(sid,{...v,sched:sc});toast('已刪除這個每週時段',()=>put(sid,v))});
+$('#weekly').addEventListener('click',e=>{const b=e.target.closest('[data-delw]');if(!b)return;const [sid,i]=b.dataset.delw.split('|'),v=items.get(sid);if(!v)return;const slot=schedOf(v)[+i];if(!slot)return;
+  open(`<h2>刪除整個每週固定？</h2><p>${esc(stuOf(sid).name)} 每週${WD[slot.d]} ${esc(slot.t)} 之後都不會再排這堂課。已經上過的紀錄會留著。</p><div class="col"><button class="danger" id="dWeek">確定刪除</button><button data-close>取消</button></div>`);
+  $('#dWeek').onclick=()=>{const cur=items.get(sid);if(!cur)return;const sc=schedOf(cur).filter((_,k)=>k!==+i);close();applyChanges([{id:sid,v:{...cur,sched:sc}}],'已刪除這個每週時段')};
+});
 // one handler for every lesson card, wherever it is shown
 document.addEventListener('click',e=>{
   const q=k=>e.target.closest('['+k+']');let b;
@@ -1043,6 +1155,7 @@ document.addEventListener('click',e=>{
   if(b=q('data-unskip')){const [sid,t,dk]=b.dataset.unskip.split('|');del(skipId(sid,new Date(+dk.slice(0,4),+dk.slice(4,6)-1,+dk.slice(6)),t));toast('已取消請假');return}
   if(b=q('data-move')){const [sid,tm,dk,len,type,planId,mid]=b.dataset.move.split('|');moveSheet({sid,t:tm,day:dateOf(dk),len:+len,type,planId:planId||'',moveId:mid||''});return}
   if(b=q('data-unmove')){const id=b.dataset.unmove,old=items.get(id);if(!old)return;const back=dateOf(old.fromDay);selDay=back;if(!inMonth(back))view=new Date(back.getFullYear(),back.getMonth(),1);del(id);toast('已取消改期',()=>put(id,old));return}
+  if(b=q('data-delplan')){const [sid,tm,dk,type,planId,mid]=b.dataset.delplan.split('|');delPlanSheet({sid,t:tm,day:dateOf(dk),type,planId:planId||'',moveId:mid||''});return}
   if(b=q('data-delp')){const id=b.dataset.delp,old=items.get(id);del(id);toast('已刪除這堂排課',()=>put(id,old));return}
   if(b=q('data-fill')){const [sid,t,dk,len]=b.dataset.fill.split('|'),day=new Date(+dk.slice(0,4),+dk.slice(4,6)-1,+dk.slice(6));recForm(null,day,{sid,start:atTime(day,t),len:+len});return}
   if(b=q('data-edit')){if(b.closest('#recs,#todayList,#dayBox'))recForm(b.dataset.edit)}
@@ -1059,7 +1172,11 @@ $('#next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);fD
 function animCal(){const c=$('#cal');c.classList.remove('anim');void c.offsetWidth;c.classList.add('anim');clearTimeout(animCal.t);animCal.t=setTimeout(()=>c.classList.remove('anim'),1200)}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),sp=document.createElement('span');sp.className='rip';sp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(sp);setTimeout(()=>sp.remove(),650)});
 $('#clrDemo').onclick=clearDemo;
-$('#pays').addEventListener('click',e=>{const b=e.target.closest('[data-bill]');if(b)billSheet(b.dataset.bill)});
+$('#pays').addEventListener('click',e=>{
+  if(e.target.closest('[data-bill]')){billSheet(e.target.closest('[data-bill]').dataset.bill);return}
+  if(e.target.closest('[data-paytoggle]')){togglePaidMonth(e.target.closest('[data-paytoggle]').dataset.paytoggle);return}
+  const c=e.target.closest('[data-paydetail]');if(c)payDetail(c.dataset.paydetail);
+});
 $('#newBill').onclick=()=>openBill();
 matchMedia('(max-width:600px)').addEventListener('change',()=>renderCal());
 const wipeAllSheet=()=>{const ids=[...items.keys()].filter(k=>k!=='settings');if(!ids.length){toast('目前沒有資料');return}
