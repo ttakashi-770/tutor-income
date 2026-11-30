@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>家教收入簿</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<meta name="app-version" content="4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<meta name="app-version" content="5">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="家教收入簿">
@@ -211,9 +211,12 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 .payr>svg{width:52px;height:52px}
 .amt2{font-size:var(--fs-lg);color:var(--pri)}
 .amt2.ok{color:var(--on-sage)}
+.paybadge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:var(--fs-xs);line-height:1.5;vertical-align:middle;pointer-events:none;font-weight:400}
+.paybadge.ok{background:var(--sage-tint);color:var(--on-sage)}
+.paybadge.off{background:var(--pri-tint);color:var(--pri-text)}
 .pact{display:flex;flex-wrap:wrap;gap:8px}
 .payr .pact{grid-column:1/-1}
-.payr .pact .pri,.payr .pact .pst{flex:1;min-width:132px}
+.payr .pact .pri{flex:1;min-width:132px}
 .pst{background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--line)}
 .pst.on{background:var(--sage-d);color:#fff;box-shadow:none}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -421,8 +424,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 </section>
 <section id="p-pay" hidden>
   <div class="calh"><button class="mbtn" data-mon="-1" aria-label="上個月">‹</button><h2 class="monLab"></h2><button class="mbtn" data-mon="1" aria-label="下個月">›</button></div>
-  <div class="card paysum"><svg class="ill-coins" viewBox="0 0 90 70" aria-hidden="true"><ellipse cx="45" cy="62" rx="36" ry="5" fill="#2f3b3b" opacity=".1"/><g fill="#F5C842" stroke="#d9a82a" stroke-width="3"><rect x="14" y="44" width="34" height="12" rx="6"/><rect x="14" y="32" width="34" height="12" rx="6"/><rect x="18" y="20" width="34" height="12" rx="6"/></g><circle cx="64" cy="40" r="16" fill="#F0932B"/><text x="64" y="41" text-anchor="middle" dominant-baseline="central" font-family="Fredoka" font-weight="700" font-size="18" fill="#fff">$</text></svg><div><span>本月應收</span><b class="n" id="pTot">$0</b></div><div><span>已收</span><b class="n" id="pGot">$0</b></div><div><span>還沒收</span><b class="n" id="pDue">$0</b></div></div>
-  <div class="bar"><span class="note" style="margin:0">點學生看每堂是否已收。還沒收的可以先標記，或產生收款單。</span><button class="mini" id="newBill">產生收款單</button></div>
+  <div class="card paysum"><svg class="ill-coins" viewBox="0 0 90 70" aria-hidden="true"><ellipse cx="45" cy="62" rx="36" ry="5" fill="#2f3b3b" opacity=".1"/><g fill="#F5C842" stroke="#d9a82a" stroke-width="3"><rect x="14" y="44" width="34" height="12" rx="6"/><rect x="14" y="32" width="34" height="12" rx="6"/><rect x="18" y="20" width="34" height="12" rx="6"/></g><circle cx="64" cy="40" r="16" fill="#F0932B"/><text x="64" y="41" text-anchor="middle" dominant-baseline="central" font-family="Fredoka" font-weight="700" font-size="18" fill="#fff">$</text></svg><div><span>本月應收</span><b class="n" id="pTot">$0</b></div><div><span>已收</span><b class="n" id="pGot">$0</b></div><div><span>未收</span><b class="n" id="pDue">$0</b></div></div>
+  <div class="bar"><span class="note" style="margin:0">點學生看每堂是已收還是未收。未收的可以按「收到了」，或產生收款單。</span><button class="mini" id="newBill">產生收款單</button></div>
   <div class="list" id="pays"></div>
 </section>
 <section id="p-sta" hidden>
@@ -534,7 +537,7 @@ function renderLive(){
   $('#live').innerHTML=act.map(r=>{const s=stuOf(r.sid);return `<div class="sess">
     <div class="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--card)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="${esc(s.color)}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${RC}" data-ring="${r.start}" transform="rotate(-90 42 42)"/></svg><div class="face">${face(s.color,s.name)}</div></div>
     <div><div class="t" data-start="${r.start}">${clk(Date.now()-r.start)}</div></div>
-    <div class="m">${esc(s.name)} · ${hm(r.start)} 開始 · 已賺 <b class="n" data-earn="${esc(r.id)}">$${money(earn(r))}</b></div>
+    <div class="m">${esc(s.name)} · ${hm(r.start)} 開始 · 已賺 <b class="n" data-earn="${esc(r.id)}">$${money(earn(r))}</b> </div>
     <div class="warn" data-warn="${r.start}" hidden>已經上了超過 3 小時，是不是忘記按下課了？<button data-fix="${esc(r.id)}">修正下課時間</button></div>
     <button class="stop" data-out="${esc(r.id)}">下課打卡</button></div>`}).join('');
   tick();
@@ -759,6 +762,12 @@ function moveSheet(o){
 }
 const isPaid=r=>!!r.paid||!!items.get(payId(r.sid,ymOf(new Date(r.start))));
 const paidAtOf=r=>{if(!isPaid(r))return 0;if(r.paidAt)return +r.paidAt;const p=items.get(payId(r.sid,ymOf(new Date(r.start))));return (p&&p.at)||0};
+function paidDateLabel(rs){
+  const ks=[...new Set((rs||[]).filter(isPaid).map(r=>paidAtOf(r)).filter(Boolean).map(t=>+dkey(t)))].sort();
+  if(!ks.length)return '';
+  if(ks.length===1)return '收款日 '+dlab(dateOf(ks[0]));
+  return '收款日 '+dlab(dateOf(ks[0]))+'–'+dlab(dateOf(ks[ks.length-1]));
+}
 function payRows(){
   const mr=monthRecs();
   return students().map(s=>{const rs=mr.filter(r=>r.sid===s.id).sort((a,b)=>a.start-b.start),pr=rs.filter(isPaid);
@@ -768,28 +777,29 @@ function renderPay(){
   const rows=payRows(),tot=rows.reduce((a,x)=>a+x.amt,0),got=rows.reduce((a,x)=>a+x.got,0);
   $('#pTot').textContent='$'+money(tot);$('#pGot').textContent='$'+money(got);$('#pDue').textContent='$'+money(tot-got);
   $('#pays').innerHTML=rows.length?rows.map((x,i)=>{
-    const due=x.amt-x.got,st=x.paid?'✓ 全部已收':x.nPaid?`已收 ${x.nPaid}/${x.rs.length} 堂`:'還沒收';
-    const bill=x.paid?'':`<button class="mini" data-bill="${esc(x.s.id)}">產生收款單</button>`;
-    return `<div class="card payr pop" style="--i:${i}" data-paydetail="${esc(x.s.id)}">${face(x.s.color,x.s.name)}<div><div class="nm">${esc(x.s.name)}</div><div class="d">${x.rs.length} 堂 · ${(x.mins/60).toFixed(1)} 小時 · ${st}</div><b class="n amt2${x.paid?' ok':''}">$${money(x.paid?x.amt:due)}</b></div>
-    <div class="pact"><button type="button" class="${x.paid?'pst on':'pri'}" data-paytoggle="${esc(x.s.id)}">${x.paid?'已收':'標記已收'}</button>${bill}</div></div>`}).join('')
+    const due=x.amt-x.got,meta=x.rs.length+' 堂 · '+(x.mins/60).toFixed(1)+' 小時'+(x.nPaid&&!x.paid?` · 已收 ${x.nPaid}/${x.rs.length} 堂`:'');
+    const when=x.paid?paidDateLabel(x.rs):'';
+    const badge=x.paid?`<span class="paybadge ok">✓ 已收</span>`:`<span class="paybadge off">未收</span>`;
+    const acts=x.paid?'':`<div class="pact"><button type="button" class="pri" data-paytoggle="${esc(x.s.id)}">收到了</button><button class="mini" data-bill="${esc(x.s.id)}">產生收款單</button></div>`;
+    return `<div class="card payr pop" style="--i:${i}" data-paydetail="${esc(x.s.id)}">${face(x.s.color,x.s.name)}<div><div class="nm">${esc(x.s.name)}</div><div class="d">${meta}${when?' · '+when:''}</div><b class="n amt2${x.paid?' ok':''}">$${money(x.paid?x.amt:due)}</b>${badge}</div>${acts}</div>`}).join('')
     :`<div class="empty">${ILL.pay}這個月還沒有要收的費用</div>`;
 }
-function togglePaidMonth(sid){
-  const x=payRows().find(r=>r.s.id===sid);if(!x)return;const k=payId(sid),nm=x.s.name,mo=view.getMonth()+1,changes=[];
-  if(x.paid){
-    if(items.get(k))changes.push({id:k,v:null});
-    x.rs.forEach(r=>{const v=items.get(r.id);if(v&&(v.paid||v.paidAt)){const n={...v};delete n.paid;delete n.paidAt;changes.push({id:r.id,v:n})}});
-    applyChanges(changes,nm+' '+mo+' 月改回還沒收');
-  }else{
-    applyChanges([{id:k,v:{kind:'pay',sid,ym:ymOf(),paid:true,at:Date.now()}}],nm+' '+mo+' 月已標記收到');
-  }
+function markMonthPaid(sid){
+  const x=payRows().find(r=>r.s.id===sid);if(!x||x.paid)return;
+  applyChanges([{id:payId(sid),v:{kind:'pay',sid,ym:ymOf(),paid:true,at:Date.now()}}],x.s.name+' '+(view.getMonth()+1)+' 月已收到');
+}
+function unpayMonth(sid){
+  const x=payRows().find(r=>r.s.id===sid);if(!x)return;const k=payId(sid),changes=[];
+  if(items.get(k))changes.push({id:k,v:null});
+  x.rs.forEach(r=>{const v=items.get(r.id);if(v&&(v.paid||v.paidAt)){const n={...v};delete n.paid;delete n.paidAt;changes.push({id:r.id,v:n})}});
+  if(changes.length)applyChanges(changes,x.s.name+' '+(view.getMonth()+1)+' 月已改回未收');
 }
 function setLessonPaid(r,on,at){
   const v=items.get(r.id);if(!v)return;const ym=ymOf(new Date(r.start)),k=payId(r.sid,ym),changes=[];
   if(on){
-    const when=at||paidAtOf(r)||Date.now();
+    const already=isPaid(r),when=at||paidAtOf(r)||Date.now();
     changes.push({id:r.id,v:{...v,paid:true,paidAt:when}});
-    applyChanges(changes,stuOf(r.sid).name+' '+dlab(r.start)+' 已標記收到');
+    applyChanges(changes,already?'已更新收款日':stuOf(r.sid).name+' '+dlab(r.start)+' 已收到');
     return;
   }
   const month=items.get(k);
@@ -801,31 +811,40 @@ function setLessonPaid(r,on,at){
   }
   const n={...items.get(r.id)};delete n.paid;delete n.paidAt;
   changes.push({id:r.id,v:n});
-  applyChanges(changes,stuOf(r.sid).name+' '+dlab(r.start)+' 改回還沒收');
+  applyChanges(changes,stuOf(r.sid).name+' '+dlab(r.start)+' 已改回未收');
 }
 function payDetail(sid){
   const s=stuOf(sid),mo=view.getMonth()+1;
+  let pending=null;
   const draw=()=>{
     const x=payRows().find(r=>r.s.id===sid),rs=x?x.rs:[];
     const due=x?x.amt-x.got:0;
-    const sum=x?`${rs.length} 堂 · 應收 $${money(x.amt)} · 已收 $${money(x.got)} · 還沒收 $${money(due)}`:'這個月還沒有上課紀錄';
+    const sum=x?`${rs.length} 堂 · 應收 $${money(x.amt)} · 已收 $${money(x.got)} · 未收 $${money(due)}`:'這個月還沒有上課紀錄';
     const rows=rs.map(r=>{
       const d=new Date(r.start),pd=isPaid(r),at=paidAtOf(r),ds=at?toLocal(at).slice(0,10):'';
-      return `<div class="prow"><div><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b> <span class="n">$${money(earn(r))}</span><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span>${pd?`<label class="m">收款日<input class="paidat" type="date" data-paidat="${esc(r.id)}" value="${esc(ds)}"></label>`:''}</div><button type="button" class="mini${pd?' pst on':''}" data-togglerc="${esc(r.id)}">${pd?'已收':'標記已收'}</button></div>`;
+      const act=pd?`<span class="paybadge ok">✓ 已收</span><button type="button" class="mini bad" data-unpayrc="${esc(r.id)}">改回未收</button>`:`<button type="button" class="pri mini" data-payrc="${esc(r.id)}">收到了</button>`;
+      return `<div class="prow"><div><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b> <span class="n">$${money(earn(r))}</span><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span>${pd?`<label class="m">收款日<input class="paidat" type="date" data-paidat="${esc(r.id)}" value="${esc(ds)}"></label>`:''}</div><div class="pact">${act}</div></div>`;
     }).join('')||'<p class="dnone">這個月還沒有上課紀錄</p>';
+    const unpayAll=x&&x.nPaid?`<button class="bad" id="pdUnpay">改回未收</button>`:'';
     $('#payDetail').innerHTML=`<h2>${face(s.color,s.name)}${esc(s.name)} · ${mo} 月</h2>
       <p class="sum">${sum}</p>
       <div id="payLessons">${rows}</div>
-      <div class="col" style="margin-top:14px"><button class="mini" id="pdBill">產生收款單</button><button data-close>關閉</button></div>`;
+      <div id="pdAsk" hidden><p id="pdAskP"></p><div class="col"><button class="danger" id="pdYes">確定改回未收</button><button type="button" id="pdNo">取消</button></div></div>
+      <div class="col" style="margin-top:14px">${unpayAll}<button class="mini" id="pdBill">產生收款單</button><button data-close>關閉</button></div>`;
     const b=$('#pdBill');if(b)b.onclick=()=>billSheet(sid);
   };
+  const ask=(msg,fn)=>{pending=fn;$('#pdAsk').hidden=false;$('#pdAskP').textContent=msg};
   payDetail.refresh=draw;
   open(`<div id="payDetail"></div>`);
   draw();
   $('#payDetail').onclick=e=>{
-    const b=e.target.closest('[data-togglerc]');if(!b)return;
-    const r=records().find(x=>x.id===b.dataset.togglerc);if(!r)return;
-    setLessonPaid(r,!isPaid(r));draw();
+    if(e.target.id==='pdNo'){$('#pdAsk').hidden=true;pending=null;return}
+    if(e.target.id==='pdYes'){const fn=pending;pending=null;$('#pdAsk').hidden=true;if(fn)fn();draw();return}
+    if(e.target.id==='pdUnpay'){ask(`要把 ${s.name} ${mo} 月的課改回未收嗎？`,()=>unpayMonth(sid));return}
+    const pay=e.target.closest('[data-payrc]');
+    if(pay){const r=records().find(x=>x.id===pay.dataset.payrc);if(r&&!isPaid(r))setLessonPaid(r,true);draw();return}
+    const un=e.target.closest('[data-unpayrc]');
+    if(un){const r=records().find(x=>x.id===un.dataset.unpayrc);if(!r)return;ask(`要把 ${s.name} ${dlab(r.start)} 這堂課改回未收嗎？`,()=>setLessonPaid(r,false));}
   };
   $('#payDetail').onchange=e=>{
     const inp=e.target.closest('[data-paidat]');if(!inp||!inp.value)return;
@@ -921,7 +940,7 @@ function billSheet(sid){
   const s=stuOf(sid),all=records().filter(r=>r.sid===sid&&r.end).sort((a,b)=>b.start-a.start);
   const ym=d=>{const x=new Date(d);return x.getFullYear()*12+x.getMonth()},cur=view.getFullYear()*12+view.getMonth();
   let pick=new Set(all.filter(r=>!isPaid(r)).map(r=>r.id));
-  const presets=[['due','還沒收的'],['cur','這個月'],['prev','上個月'],['all','全部'],['none','清除']];
+  const presets=[['due','未收的'],['cur','這個月'],['prev','上個月'],['all','全部'],['none','清除']];
   let greet=greetNow(),feeManual=null;
   let subjects=initSubjects(s,all.filter(r=>pick.has(r.id)));
   const unpaid=all.filter(r=>!isPaid(r));
@@ -929,7 +948,7 @@ function billSheet(sid){
   const [defFrom,defTo]=spanOf(unpaid.length?unpaid:all);
   open(`<div id="billForm">
     <h2>${face(s.color,s.name)}${esc(s.name)} 的收款單</h2>
-    <p class="note" style="text-align:left;margin:0 0 10px">勾選要放進收款單的課（預設是還沒收款的），再填進度和稱呼。可以跨月份。</p>
+    <p class="note" style="text-align:left;margin:0 0 10px">勾選要放進收款單的課（預設是未收的），再填進度和稱呼。可以跨月份。</p>
     <div class="durs" id="bPre">${presets.map(([k,l])=>`<button type="button" data-pre="${k}" aria-pressed="${k==='due'}">${l}</button>`).join('')}</div>
     <div class="f2"><label>從這天<input id="bFrom" type="date" value="${esc(defFrom)}"></label><label>到這天<input id="bTo" type="date" value="${esc(defTo)}"></label></div>
     <div class="blist" id="bList"></div>
@@ -947,12 +966,12 @@ function billSheet(sid){
     <p class="note" style="text-align:left;margin:0 0 8px">按「複製」後貼到 LINE 傳給家長。複製不了的話，可以長按文字全選複製。</p>
     <div class="col">
       <button class="go" id="bCopy">複製</button>
-      <button id="bPaid">標記為已收款</button>
+      <button id="bPaid">收到了</button>
       <button data-close>關閉</button>
     </div>
     <div id="bAsk" hidden>
-      <p>要把這幾堂課標記為已收款嗎？之後還可以改回來。</p>
-      <div class="col"><button class="pri" id="bYes">確定標記</button><button id="bNo">先不要</button></div>
+      <p>要把這幾堂課改成已收嗎？</p>
+      <div class="col"><button class="pri" id="bYes">確定改回未收</button><button id="bNo">先不要</button></div>
     </div>
   </div>`);
   const form=$('#billForm');
@@ -988,7 +1007,7 @@ function billSheet(sid){
     $('#bSum').innerHTML=recs.length?`已選 <b>${days.length}</b> 天（${recs.length} 堂），共 <b>${fmtH(days.reduce((a,x)=>a+x.mins,0)/60)}</b> · $ ${feeStr(fee)}`:'還沒有勾選任何一堂';
     $('#billOut').value=recs.length?build():'請先勾選要出收據的上課日。';
     const ok=!!recs.length;$('#bCopy').disabled=$('#bPaid').disabled=!ok;
-    $('#bPaid').textContent=ok&&recs.every(isPaid)?'改回還沒收':'標記為已收款';
+    $('#bPaid').textContent=ok&&recs.every(isPaid)?'改回未收':'收到了';
   };
   const setPre=(k)=>{form.querySelectorAll('#bPre [data-pre]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pre===k))};
   drawList();drawSubs();drawOut();
@@ -1014,8 +1033,8 @@ function billSheet(sid){
     if(unmark){sel.forEach(r=>{const mk=payId(r.sid,ymOf(new Date(r.start)));if(items.get(mk)){records().filter(x=>x.sid===r.sid&&x.end&&ymOf(new Date(x.start))===ymOf(new Date(r.start))&&!pick.has(x.id)).forEach(x=>save(x.id,{...items.get(x.id),paid:true}));save(mk,null)}
       const v=items.get(r.id);if(v)save(r.id,{...v,paid:false})})}
     else sel.forEach(r=>{const v=items.get(r.id);if(v&&!v.paid)save(r.id,{...v,paid:true})});
-    if(!unmark)coins($('#bPaid'),12);persist();close();toast(`${s.name} 的 ${sel.length} 堂${unmark?'改回還沒收':'已標記收到'}`,()=>olds.forEach((v,id)=>v?put(id,v):del(id)))};
-  $('#bPaid').onclick=()=>{const sel=selRecs();if(!sel.length)return;if(sel.every(isPaid)){markSel();return}$('#bAsk').hidden=false;$('#bAsk p').textContent=`要把 ${s.name} 這 ${sel.length} 堂課標記為已收款嗎？之後還可以改回來。`};
+    if(!unmark)coins($('#bPaid'),12);persist();close();toast(`${s.name} 的 ${sel.length} 堂${unmark?'已改回未收':'已收到'}`,()=>olds.forEach((v,id)=>v?put(id,v):del(id)))};
+  $('#bPaid').onclick=()=>{const sel=selRecs();if(!sel.length)return;if(sel.every(isPaid)){$('#bAsk').hidden=false;$('#bAsk p').textContent=`要把 ${s.name} 這 ${sel.length} 堂課改回未收嗎？`;return}markSel()};
   $('#bYes').onclick=()=>markSel();
   $('#bNo').onclick=()=>{$('#bAsk').hidden=true};
 }
@@ -1174,7 +1193,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');i
 $('#clrDemo').onclick=clearDemo;
 $('#pays').addEventListener('click',e=>{
   if(e.target.closest('[data-bill]')){billSheet(e.target.closest('[data-bill]').dataset.bill);return}
-  if(e.target.closest('[data-paytoggle]')){togglePaidMonth(e.target.closest('[data-paytoggle]').dataset.paytoggle);return}
+  if(e.target.closest('[data-paytoggle]')){markMonthPaid(e.target.closest('[data-paytoggle]').dataset.paytoggle);return}
   const c=e.target.closest('[data-paydetail]');if(c)payDetail(c.dataset.paydetail);
 });
 $('#newBill').onclick=()=>openBill();
