@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>家教收入簿</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
-<meta name="app-version" content="5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
+<meta name="app-version" content="6">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="家教收入簿">
@@ -219,10 +219,28 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 .payr .pact .pri{flex:1;min-width:132px}
 .pst{background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--line)}
 .pst.on{background:var(--sage-d);color:#fff;box-shadow:none}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.prow:last-child{border-bottom:0}
-.prow .m{display:block;font-size:var(--fs-xs);color:var(--mute)}
-.prow .paidat{margin-top:6px;max-width:11.5em;min-height:40px;padding:0 10px;font-size:var(--fs-sm)}
+#sheet.pay-sheet{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;max-height:92vh}
+.paysheet{display:flex;flex-direction:column;min-height:0;flex:1}
+.payhead{flex:none;margin-bottom:4px}
+.payhead .d{margin:0 0 8px;font-size:var(--fs-xs);color:var(--mute)}
+.pay-lessons{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.payrow{display:grid;gap:8px;width:100%;padding:14px 0;border-bottom:1px solid var(--line)}
+.payrow:last-child{border-bottom:0}
+.payrow-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.payrow-top>div{min-width:0;flex:1}
+.payrow-top .m{display:block;font-size:var(--fs-xs);color:var(--mute)}
+.payrow-top .n{flex:none}
+.payrow-st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.payrow-st .pri{margin-left:auto}
+.textlink,.datelink{display:inline-flex;align-items:center;position:relative;margin:0;padding:0;min-height:44px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--mute);font:inherit;font-size:var(--fs-xs);cursor:pointer;overflow:visible}
+button.textlink{color:var(--danger);background:none}
+.datelink input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-width:0;min-height:0;padding:0;border:0;background:transparent;color:transparent;line-height:normal;-webkit-appearance:none;appearance:none;cursor:pointer;font-size:16px}
+.payfoot{flex:none;margin:0 -22px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);display:grid;gap:8px}
+.dlg{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:20px;background:rgb(30 38 38/.45)}
+.dlg[hidden]{display:none!important}
+.dlgbox{width:min(400px,100%);padding:22px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh)}
+.dlgbox p{margin:0 0 16px;font-size:var(--fs-md)}
+.dlgbox .col button{width:100%}
 #p-pay .calh{margin-bottom:12px}#p-pay .calh h2{margin:0;font-size:var(--fs-lg)}
 
 /* stats */
@@ -441,6 +459,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="dlg" id="dlg" hidden><div class="dlgbox" role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><p id="dlgMsg"></p><div class="col"><button class="danger" id="dlgYes">確定</button><button type="button" id="dlgNo">取消</button></div></div></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
 <script>
@@ -815,36 +834,33 @@ function setLessonPaid(r,on,at){
 }
 function payDetail(sid){
   const s=stuOf(sid),mo=view.getMonth()+1;
-  let pending=null;
   const draw=()=>{
     const x=payRows().find(r=>r.s.id===sid),rs=x?x.rs:[];
     const due=x?x.amt-x.got:0;
-    const sum=x?`${rs.length} 堂 · 應收 $${money(x.amt)} · 已收 $${money(x.got)} · 未收 $${money(due)}`:'這個月還沒有上課紀錄';
+    const st=x?x.paid?'✓ 已收':x.nPaid?`已收 ${x.nPaid}/${x.rs.length} 堂`:'未收':'未收';
+    const badge=x&&x.paid?'<span class="paybadge ok">✓ 已收</span>':'<span class="paybadge off">未收</span>';
     const rows=rs.map(r=>{
       const d=new Date(r.start),pd=isPaid(r),at=paidAtOf(r),ds=at?toLocal(at).slice(0,10):'';
-      const act=pd?`<span class="paybadge ok">✓ 已收</span><button type="button" class="mini bad" data-unpayrc="${esc(r.id)}">改回未收</button>`:`<button type="button" class="pri mini" data-payrc="${esc(r.id)}">收到了</button>`;
-      return `<div class="prow"><div><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b> <span class="n">$${money(earn(r))}</span><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span>${pd?`<label class="m">收款日<input class="paidat" type="date" data-paidat="${esc(r.id)}" value="${esc(ds)}"></label>`:''}</div><div class="pact">${act}</div></div>`;
+      const when=at?dlab(at):'';
+      const stline=pd?`<span class="paybadge ok">✓ 已收</span>${when?`<span class="m">收款日 ${esc(when)}</span>`:''}<label class="datelink">改日期<input type="date" data-paidat="${esc(r.id)}" value="${esc(ds)}" aria-label="改收款日"></label><button type="button" class="textlink" data-unpayrc="${esc(r.id)}">改回未收</button>`
+        :`<span class="paybadge off">未收</span><button type="button" class="pri mini" data-payrc="${esc(r.id)}">收到了</button>`;
+      return `<div class="payrow"><div class="payrow-top"><div><b>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）</b><span class="m">${hm(r.start)}–${hm(r.end)} · ${dur(r.end-r.start)}</span></div><span class="n amt2${pd?' ok':''}">$${money(earn(r))}</span></div><div class="payrow-st">${stline}</div></div>`;
     }).join('')||'<p class="dnone">這個月還沒有上課紀錄</p>';
-    const unpayAll=x&&x.nPaid?`<button class="bad" id="pdUnpay">改回未收</button>`:'';
-    $('#payDetail').innerHTML=`<h2>${face(s.color,s.name)}${esc(s.name)} · ${mo} 月</h2>
-      <p class="sum">${sum}</p>
-      <div id="payLessons">${rows}</div>
-      <div id="pdAsk" hidden><p id="pdAskP"></p><div class="col"><button class="danger" id="pdYes">確定改回未收</button><button type="button" id="pdNo">取消</button></div></div>
-      <div class="col" style="margin-top:14px">${unpayAll}<button class="mini" id="pdBill">產生收款單</button><button data-close>關閉</button></div>`;
+    const bill=x&&due>0?`<button class="pri" id="pdBill">產生收款單</button>`:'';
+    $('#payDetail').innerHTML=`<div class="paysheet"><div class="payhead"><h2>${face(s.color,s.name)}${esc(s.name)}</h2><p class="d">${mo} 月 · ${rs.length} 堂 ${badge}</p><p class="sum">${x?`應收 <b>$${money(x.amt)}</b> · 已收 <b>$${money(x.got)}</b> · 未收 <b>$${money(due)}</b>`:'這個月還沒有上課紀錄'}</p></div>
+      <div class="pay-lessons" id="payLessons">${rows}</div>
+      <div class="payfoot">${bill}<button data-close>關閉</button></div></div>`;
     const b=$('#pdBill');if(b)b.onclick=()=>billSheet(sid);
   };
-  const ask=(msg,fn)=>{pending=fn;$('#pdAsk').hidden=false;$('#pdAskP').textContent=msg};
   payDetail.refresh=draw;
+  $('#sheet').classList.add('pay-sheet');
   open(`<div id="payDetail"></div>`);
   draw();
   $('#payDetail').onclick=e=>{
-    if(e.target.id==='pdNo'){$('#pdAsk').hidden=true;pending=null;return}
-    if(e.target.id==='pdYes'){const fn=pending;pending=null;$('#pdAsk').hidden=true;if(fn)fn();draw();return}
-    if(e.target.id==='pdUnpay'){ask(`要把 ${s.name} ${mo} 月的課改回未收嗎？`,()=>unpayMonth(sid));return}
     const pay=e.target.closest('[data-payrc]');
     if(pay){const r=records().find(x=>x.id===pay.dataset.payrc);if(r&&!isPaid(r))setLessonPaid(r,true);draw();return}
     const un=e.target.closest('[data-unpayrc]');
-    if(un){const r=records().find(x=>x.id===un.dataset.unpayrc);if(!r)return;ask(`要把 ${s.name} ${dlab(r.start)} 這堂課改回未收嗎？`,()=>setLessonPaid(r,false));}
+    if(un){const r=records().find(x=>x.id===un.dataset.unpayrc);if(!r)return;askConfirm(`要把 ${s.name} ${dlab(r.start)} 這堂課改回未收嗎？`,'確定改回未收',()=>{setLessonPaid(r,false);draw()});}
   };
   $('#payDetail').onchange=e=>{
     const inp=e.target.closest('[data-paidat]');if(!inp||!inp.value)return;
@@ -1077,10 +1093,15 @@ function renderStats(){
 }
 
 // ---------- sheets (no <form>: the frame blocks form submission) ----------
-const open=html=>{$('#toast').classList.remove('on');$('#sheet').innerHTML=html;$('#modal').classList.add('on')};
-const close=()=>$('#modal').classList.remove('on');
+const open=html=>{$('#toast').classList.remove('on');if(!html.includes('payDetail'))$('#sheet').classList.remove('pay-sheet');$('#sheet').innerHTML=html;$('#modal').classList.add('on')};
+const close=()=>{$('#modal').classList.remove('on');$('#sheet').classList.remove('pay-sheet');const d=$('#dlg');if(d)d.hidden=true};
+function askConfirm(msg,ok,fn){
+  const dlg=$('#dlg');$('#dlgMsg').textContent=msg;$('#dlgYes').textContent=ok||'確定';dlg.hidden=false;
+  const done=yes=>{dlg.hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=dlg.onclick=null;if(yes&&fn)fn()};
+  $('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);dlg.onclick=e=>{if(e.target.id==='dlg')done(false)};
+}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg')&&!$('#dlg').hidden){$('#dlgNo').click();return}close()}});
 const val=id=>$('#'+id).value.trim();
 
 function stuForm(id){
