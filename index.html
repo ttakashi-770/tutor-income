@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>家教收入簿</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
-<meta name="app-version" content="5">
+<meta name="app-version" content="6">
 <link rel="icon" href="icon-192.png?v=7">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="家教收入簿">
@@ -482,6 +482,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
+<script src="jszip.min.js?v=3.10.1"></script>
 <script>
 {
 const COLORS=['#F0932B','#e0a92a','#6fa595','#3e7c70','#2f3b3b','#e8735a','#c65f3f','#9a9a3c','#5d7fa3','#8a6a9a','#9a7352','#7a8a8a'];
@@ -1225,15 +1226,144 @@ const exportCsv=()=>{const rows=[['日期','學生','年級','科目','上課','
   open(`<h2>匯出本月紀錄</h2><p class="note" style="text-align:left;margin:0 0 10px">共 ${rows.length-1} 筆。按「複製」後貼到 Excel 或 Google 試算表；複製不了的話，可以長按下面的文字全選複製。</p><textarea id="csvT" readonly></textarea><div class="acts"><div><button data-close>關閉</button><button class="pri" id="cp">複製</button></div></div>`);
   $('#csvT').value=txt;
   $('#cp').onclick=async()=>{const t=$('#csvT');t.focus();t.select();let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(_){}}toast(ok?'已複製！':'請長按文字手動複製')}};
+// ---------- full backup: export all / import ----------
+const APP_NAME='家教收入簿',APP_VER=6,STORE_KEY='tutor-book',BACKUP_FORMAT='tutor-income-backup';
+const stamp=(d=new Date())=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes());
+const dkLabel=dk=>{const d=dateOf(dk);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
+const dtLabel=t=>{if(!t)return '';const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
+const csvCell=c=>{let s=c==null?'':String(c);if(/^[=+@]|^-(?!\d)/.test(s)&&typeof c==='string')s="'"+s;return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const toCsv=rows=>'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
+// all of this app's localStorage keys (STORE_KEY, plus any 'tutor*' key). GitHub Pages shares one origin across lulu's other apps, so keys that belong to them are left out on purpose.
+const isAppKey=k=>k===STORE_KEY||/^tutor/i.test(k);
+function snapshotStorage(){
+  const ls={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(isAppKey(k))ls[k]=localStorage.getItem(k)}}catch(e){}
+  ls[STORE_KEY]=JSON.stringify(Object.fromEntries(items));
+  return ls;
+}
+function buildBackupJson(now=new Date()){
+  return JSON.stringify({format:BACKUP_FORMAT,app:APP_NAME,appVersion:APP_VER,schema:1,exportedAt:now.toISOString(),exportedAtLocal:now.toLocaleString('zh-TW',{hour12:false}),
+    counts:{students:students().length,lessons:records().length,entries:items.size},localStorage:snapshotStorage()},null,1);
+}
+function buildCsvFiles(){
+  const sts=students(),recs=records().sort((a,b)=>a.start-b.start),files={};
+  const slotTxt=s=>schedOf(s).map(x=>'週'+WD[x.d]+' '+x.t+'（'+(x.len||90)+'分'+(x.from?'，'+dkLabel(x.from)+'起':'')+'）').join('；');
+  files['學生.csv']=toCsv([['學生ID','姓名','年級','年級全稱（收款單）','科目','時薪','家長稱呼（收款單）','頭貼顏色','每週固定課表','建立日期']]
+    .concat(sts.map(s=>[s.id,s.name,s.grade||'',s.gradeText||'',s.subject||'',s.rate,s.parentCall||'',s.color,slotTxt(s),dtLabel(s.created)])));
+  files['上課紀錄.csv']=toCsv([['紀錄ID','日期','學生','年級','科目','上課','下課','實際分鐘','計費分鐘','時薪','收入','已收款','收款日','備註','學生ID']]
+    .concat(recs.map(r=>{const s=stuOf(r.sid),fin=!!r.end;return [r.id,dtLabel(r.start),s.name,s.grade||'',s.subject||'',hm(r.start),fin?hm(r.end):'（上課中）',fin?Math.round((r.end-r.start)/60000):'',fin?Math.round(billMin(r)):'',r.rate,fin?Math.round(earn(r)):'',fin?(isPaid(r)?'是':'否'):'',fin&&isPaid(r)?dtLabel(paidAtOf(r)):'',r.note||'',r.sid]})));
+  // 收款彙總: one line per student per month
+  const g=new Map();
+  recs.filter(r=>r.end).forEach(r=>{const k=ymOf(new Date(r.start))+'|'+r.sid;const o=g.get(k)||{ym:ymOf(new Date(r.start)),sid:r.sid,n:0,m:0,a:0,got:0,np:0};o.n++;o.m+=billMin(r);o.a+=earn(r);if(isPaid(r)){o.got+=earn(r);o.np++}g.set(k,o)});
+  files['收款彙總.csv']=toCsv([['月份','學生','堂數','計費分鐘','應收','已收','未收','狀態']]
+    .concat([...g.values()].sort((a,b)=>a.ym<b.ym?-1:a.ym>b.ym?1:0).map(o=>[o.ym,stuOf(o.sid).name,o.n,Math.round(o.m),Math.round(o.a),Math.round(o.got),Math.round(o.a-o.got),o.np===o.n?'已收':o.np?'部分已收（'+o.np+'/'+o.n+' 堂）':'未收'])));
+  const sch=[];
+  [...items].forEach(([id,v])=>{if(!v)return;const nm=stuOf(v.sid).name;
+    if(v.kind==='plan')sch.push([id,'臨時排課',nm,dtLabel(v.start),hm(v.start),v.len||'',v.note||'']);
+    else if(v.kind==='skip')sch.push([id,'請假',nm,dkLabel(v.day),v.t,'','']);
+    else if(v.kind==='drop')sch.push([id,'取消固定課',nm,dkLabel(v.day),v.t,'','']);
+    else if(v.kind==='move')sch.push([id,'改期',nm,dkLabel(v.fromDay),v.fromT,v.len||'','改到 '+dkLabel(v.toDay)+' '+v.toT])});
+  files['排課與請假.csv']=toCsv([['ID','類型','學生','日期','時間','長度（分）','備註']].concat(sch));
+  files['設定.csv']=toCsv([['項目','值'],['計費單位（分鐘；1=照實計算）',settings().unit||1]]);
+  // 收款單 text: the message the app would copy for each student's unpaid lessons (receipts are not stored, so they are regenerated)
+  let bills='';
+  try{sts.forEach(s=>{const rs=recs.filter(r=>r.sid===s.id&&r.end&&!isPaid(r)).sort((a,b)=>b.start-a.start);if(rs.length)bills+='【'+s.name+'】\r\n'+billText(s,rs)+'\r\n\r\n----------------------------------------\r\n\r\n'})}catch(e){}
+  files['未收款單.txt']='\ufeff'+(bills||'目前沒有未收款的上課紀錄。\r\n');
+  return files;
+}
+const READ_ME=(now)=>'家教收入簿 — 全部資料備份\r\n匯出時間：'+now.toLocaleString('zh-TW',{hour12:false})+'\r\n\r\n'
+ +'備份.json   ：完整備份（所有資料都在這個檔，要還原請用「設定 → 匯入備份」選它或這個 zip）\r\n'
+ +'學生.csv、上課紀錄.csv、收款彙總.csv、排課與請假.csv、設定.csv：可用 Excel / Numbers 直接開的表格（UTF-8）\r\n'
+ +'未收款單.txt：目前未收款學生的收款單文字\r\n\r\n請把這份備份存在安全的地方，裡面有學生姓名等個人資料。\r\n';
+function downloadBlob(blob,name){
+  const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();
+  setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},60000);
+}
+async function shareFile(file,title){
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return 'shared'}}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+  return 'unsupported';
+}
+async function makeExport(){
+  const now=new Date(),tag=stamp(now),json=buildBackupJson(now),csvs=buildCsvFiles(),list=[];
+  const mk=(name,text,type)=>new Blob([text],{type:type+';charset=utf-8'});
+  const jsonName=APP_NAME+'-備份-'+tag+'.json';
+  list.push({name:jsonName,blob:mk(0,json,'application/json'),label:'備份 JSON（完整資料）'});
+  if(typeof JSZip!=='undefined'){
+    try{
+      const z=new JSZip();z.file('備份.json',json);z.file('讀我.txt','\ufeff'+READ_ME(now));
+      Object.keys(csvs).forEach(k=>z.file(k,csvs[k]));
+      const blob=await z.generateAsync({type:'blob',mimeType:'application/zip',compression:'DEFLATE'});
+      list.unshift({name:APP_NAME+'-全部資料-'+tag+'.zip',blob,label:'全部資料 zip（備份＋表格）',zip:true});
+    }catch(e){}
+  }
+  if(!list[0].zip)Object.keys(csvs).forEach(k=>list.push({name:k.replace(/(\.\w+)$/,'-'+tag+'$1'),blob:mk(0,csvs[k],k.endsWith('.csv')?'text/csv':'text/plain'),label:k}));
+  return list;
+}
+async function exportAll(){
+  open(`<h2>匯出全部資料</h2><p>準備中…</p>`);
+  let list;try{list=await makeExport()}catch(e){open(`<h2>匯出失敗</h2><p>請重新整理頁面再試一次。</p><div class="acts"><div><button class="pri" data-close>關閉</button></div></div>`);return}
+  const canShare=f=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([f.blob],f.name,{type:f.blob.type})]}))}catch(e){return false}};
+  const main=list[0],share=canShare(main);
+  open(`<h2>備份準備好了</h2>
+    <p>${esc(main.name)}（${Math.max(1,Math.round(main.blob.size/1024))} KB）${main.zip?'<br>裡面有完整備份 JSON，加上學生、上課紀錄、收款彙總等 Excel 可開的 CSV。':''}</p>
+    <div class="col">${share?`<button class="pri" id="xShare">儲存／分享到「檔案」或 LINE</button>`:''}
+    ${list.map((f,i)=>`<button type="button" class="${!share&&i===0?'pri':''}" data-dl="${i}">下載：${esc(f.label)}</button>`).join('')}</div>
+    <p class="note" style="text-align:left">${share?'iPhone：按第一個鈕，選「儲存到檔案」就會存起來。':'下載後可在「檔案」或下載資料夾找到。'}</p>
+    <div class="acts"><div><button class="pri" data-close>完成</button></div></div>`);
+  const sh=$('#xShare');
+  if(sh)sh.onclick=async()=>{const f=new File([main.blob],main.name,{type:main.blob.type});const r=await shareFile(f,main.name);if(r==='shared')toast('已送出');else if(r!=='cancel'){downloadBlob(main.blob,main.name);toast('已改用下載')}};
+  $('#sheet').querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const f=list[+b.dataset.dl];downloadBlob(f.blob,f.name);toast('已開始下載')});
+}
+// parse a backup (.json, or the .zip made above) into {ls, meta}; throws a Chinese message when it is not a valid backup
+async function parseBackup(file){
+  let text;
+  if(/\.zip$/i.test(file.name)||file.type==='application/zip'){
+    if(typeof JSZip==='undefined')throw new Error('這台裝置讀不了 zip，請改選 .json 備份檔');
+    const z=await JSZip.loadAsync(file),f=z.file('備份.json')||z.file(/\.json$/i)[0];
+    if(!f)throw new Error('zip 裡找不到備份.json');text=await f.async('string');
+  }else text=await file.text();
+  let o;try{o=JSON.parse(text.replace(/^\ufeff/,''))}catch(e){throw new Error('這個檔案不是正確的備份檔')}
+  if(!o||o.format!==BACKUP_FORMAT||!o.localStorage||typeof o.localStorage!=='object'||typeof o.localStorage[STORE_KEY]!=='string')throw new Error('這不是「'+APP_NAME+'」的備份檔');
+  let data;try{data=JSON.parse(o.localStorage[STORE_KEY])}catch(e){throw new Error('備份檔裡的資料壞掉了')}
+  if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('備份檔裡的資料壞掉了');
+  Object.keys(o.localStorage).forEach(k=>{if(typeof o.localStorage[k]!=='string')throw new Error('備份檔格式不對')});
+  return {ls:o.localStorage,data,meta:o};
+}
+function restoreBackup(b){
+  const before=new Map(items),beforeLs={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(isAppKey(k))beforeLs[k]=localStorage.getItem(k)}}catch(e){}
+  const apply=(map,ls,prev)=>{
+    items=map;
+    try{Object.keys(ls).forEach(k=>{if(k!==STORE_KEY&&isAppKey(k))localStorage.setItem(k,ls[k])})}catch(e){}
+    if(mode==='db'){prev.forEach((v,k)=>{if(!map.has(k))send(()=>col.doc(k).delete())});map.forEach((v,k)=>send(()=>col.doc(k).set(v)))}
+    else saveLocal();
+    render();
+  };
+  apply(new Map(Object.entries(b.data)),b.ls,before);
+  toast('已匯入備份：'+students().length+' 位學生、'+records().length+' 筆上課紀錄',()=>{apply(before,beforeLs,new Map(items))});
+}
+function importSheet(b,fname){
+  const n={st:Object.values(b.data).filter(v=>v&&v.kind==='st').length,rc:Object.values(b.data).filter(v=>v&&v.kind==='rc').length};
+  open(`<h2>匯入備份？</h2><p>檔案：${esc(fname)}<br>備份時間：${esc(b.meta.exportedAtLocal||b.meta.exportedAt||'不明')}<br>內容：<b>${n.st}</b> 位學生、<b>${n.rc}</b> 筆上課紀錄</p>
+    <p>目前這台裝置有 <b>${students().length}</b> 位學生、<b>${records().length}</b> 筆紀錄。<b>匯入會用備份取代目前所有資料。</b>匯入後可以馬上按「復原」回到匯入前。</p>
+    <div class="col"><button class="danger" id="iYes">確定取代並匯入</button><button data-close>取消</button></div>`);
+  $('#iYes').onclick=()=>{close();restoreBackup(b)};
+}
+function pickImport(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,.zip,application/json,application/zip';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+    try{importSheet(await parseBackup(f),f.name)}catch(e){open(`<h2>無法匯入</h2><p>${esc(e.message||'讀取失敗')}</p><div class="acts"><div><button class="pri" data-close>關閉</button></div></div>`)}};
+  inp.click();
+}
 function openSettings(){
   const u=String(settings().unit||1),dc=demoIds().length;
   open(`<h2>設定</h2>
     <label>計費單位<select id="unit"><option value="1">每分鐘照實計算</option><option value="15">以 15 分鐘為單位（四捨五入）</option><option value="30">以 30 分鐘為單位（四捨五入）</option></select></label>
-    <div class="col"><button id="sCsv">匯出這個月的紀錄（可貼到 Excel）</button>${dc?'<button class="bad" id="sDemo">清除範例資料</button>':''}<button class="bad" id="sWipe">清空所有資料</button></div>
+    <div class="col"><button class="pri" id="sAll">匯出全部資料（備份＋Excel 表格）</button><button id="sImp">匯入備份（還原資料）</button><button id="sCsv">匯出這個月的紀錄（可貼到 Excel）</button>${dc?'<button class="bad" id="sDemo">清除範例資料</button>':''}<button class="bad" id="sWipe">清空所有資料</button></div>
     <p class="note" style="text-align:left">${esc($('#status').textContent)}</p>
     <div class="acts"><div><button class="pri" data-close>完成</button></div></div>`);
   $('#unit').value=u;$('#unit').onchange=e=>{put('settings',{kind:'set',unit:+e.target.value});toast('計費單位已更新')};
-  $('#sCsv').onclick=exportCsv;$('#sWipe').onclick=e=>{const ids=[...items.keys()].filter(k=>k!=='settings');if(!ids.length){toast('目前沒有資料');return}confirmTap(e.currentTarget,()=>{wipe(ids);close();toast('全部清空了',undoWipe())})};const d=$('#sDemo');if(d)d.onclick=e=>confirmTap(e.currentTarget,()=>{close();clearDemo()});
+  $('#sAll').onclick=exportAll;$('#sImp').onclick=pickImport;$('#sCsv').onclick=exportCsv;$('#sWipe').onclick=e=>{const ids=[...items.keys()].filter(k=>k!=='settings');if(!ids.length){toast('目前沒有資料');return}confirmTap(e.currentTarget,()=>{wipe(ids);close();toast('全部清空了',undoWipe())})};const d=$('#sDemo');if(d)d.onclick=e=>confirmTap(e.currentTarget,()=>{close();clearDemo()});
 }
 $('#setBtn').onclick=openSettings;
 window.addEventListener('error',()=>{$('#status').textContent='有個小地方出錯了，重新整理頁面試試看。'});
